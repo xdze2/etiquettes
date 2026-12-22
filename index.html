@@ -5,7 +5,7 @@
 <title>Étiquettes APLI — v1.1</title>
 <style>
   /* Planches A4 : la grille (colonnes, lignes, marge du haut) dépend du format de chaque page, voir FORMATS */
-  :root { --pad: 2mm; --blue: #2563eb; --red: #b91c1c; }
+  :root { --pad: 5mm; /* marge intérieure de chaque étiquette : l'imprimante ne peut pas imprimer près du bord de la feuille */ --blue: #2563eb; --red: #b91c1c; }
   * { box-sizing: border-box; }
   body {
     margin: 0; height: 100vh; display: grid; grid-template-columns: 320px 1fr;
@@ -206,7 +206,7 @@
 
 <script>
   // Version de l'application (affichée dans le titre et la barre latérale)
-  const APP_VERSION = '1.1';
+  const APP_VERSION = '1.2';
   document.title = `Étiquettes APLI — v${APP_VERSION}`;
   document.getElementById('appVersion').textContent = 'v' + APP_VERSION;
 
