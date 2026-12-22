@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Étiquettes APLI 52,5 × 29,7 mm — v1.0</title>
+<style>
+  /* Planche APLI 52,5 × 29,7 mm : 4 colonnes × 10 lignes = 40 étiquettes, sans marges */
+  :root { --w: 52.5mm; --h: 29.7mm; --pad: 2mm; --blue: #2563eb; --red: #b91c1c; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; display: grid; grid-template-columns: 320px 1fr;
+    font-family: system-ui, sans-serif; font-size: 14px; background: #e9e9ec; color: #222;
+  }
+
+  /* ---------- Panneau latéral ---------- */
+  aside { overflow-y: auto; background: #fff; border-right: 1px solid #d4d4d8; padding: 14px; }
+  .app-title { margin: 0 0 2px; font-size: 16px; }
+  .app-version { font-size: 12px; font-weight: normal; color: #888; margin-left: 6px; }
+  .app-sub { margin: 0 0 14px; color: #666; font-size: 12px; }
+  .panel { border: 1px solid #e2e2e6; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .panel h2 {
+    margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #555;
+  }
+  .muted { color: #666; font-size: 12px; margin: 8px 0 0; }
+  .muted ul, ul.muted { padding-left: 18px; }
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .row > .lbl { width: 70px; flex: none; color: #444; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  button, select, input { font: inherit; font-size: 13px; }
+  select, input { padding: 4px 6px; border: 1px solid #bbb; border-radius: 4px; }
+  select { flex: 1; min-width: 0; }
+  input[type=number] { width: 5em; }
+  button {
+    cursor: pointer; border: 1px solid #bbb; border-radius: 4px; background: #f6f6f6; padding: 4px 9px;
+  }
+  button:hover:not(:disabled) { background: #ececee; }
+  button:disabled { cursor: default; opacity: .45; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.primary:hover { background: #1d4ed8; }
+  button.danger { color: var(--red); }
+  button.wide { width: 100%; padding: 8px; font-size: 14px; }
+
+  /* boutons groupés (alignement, gras) */
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 4px 4px 0; }
+  .seg button:only-child { border-radius: 4px; }
+  .seg button.on, .seg button.on:hover { background: var(--blue); border-color: var(--blue); color: #fff; position: relative; }
+
+  #target { font-weight: 600; margin: 0 0 10px; }
+  .apply { border-top: 1px solid #eee; padding-top: 10px; margin-top: 4px; }
+  .apply .btns { margin-top: 6px; }
+
+  .page-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+  .page-list button {
+    width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; background: #fff;
+  }
+  .page-list button.current { border-color: var(--blue); background: #eff4ff; font-weight: 600; }
+  .page-list .info { color: #666; font-weight: normal; }
+  .page-list .bad { color: var(--red); font-weight: 600; }
+
+  #warning { margin: 0 0 10px; font-weight: 600; }
+  #warning.ok { color: #15803d; }
+  #warning.bad { color: var(--red); }
+
+  /* ---------- Zone des planches ---------- */
+  main { overflow: auto; padding: 16px 24px 40px; }
+  .hint { width: 210mm; margin: 0 auto 12px; color: #555; font-size: 13px; }
+  .page { width: 210mm; margin: 0 auto 28px; }
+  .page-title { font-weight: 600; margin-bottom: 6px; color: #444; }
+  .page-title.current { color: var(--blue); }
+  .page-title .bad { color: var(--red); margin-left: 8px; }
+  .sheet {
+    width: 210mm; height: 297mm; background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    display: grid;
+    grid-template-columns: repeat(4, var(--w));
+    grid-template-rows: repeat(10, var(--h));
+  }
+  .label {
+    width: var(--w); height: var(--h); padding: var(--pad);
+    overflow: hidden; display: flex; align-items: center; cursor: text;
+    outline: 1px dashed #c8c8d0; outline-offset: -0.5px;
+  }
+  .label.selected { outline: 2px solid var(--blue); outline-offset: -2px; }
+  .label.overflow { outline: 2px solid #dc2626; outline-offset: -2px; background: #fef2f2; }
+  .text {
+    width: 100%; text-align: center; line-height: 1.2;
+    white-space: pre-wrap; overflow-wrap: normal; outline: none;
+  }
+
+  @page { size: A4; margin: 0; }
+  @media print {
+    body { display: block; height: auto; background: #fff; }
+    aside, .hint, .page-title { display: none; }
+    main { overflow: visible; padding: 0; }
+    .page { margin: 0; break-after: page; }
+    .page:last-child { break-after: auto; }
+    /* un poil moins que 297 mm pour éviter une page blanche due aux arrondis */
+    .sheet { height: 296.8mm; overflow: hidden; box-shadow: none; }
+    .label, .label.selected, .label.overflow { outline: none; background: none; }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <h1 class="app-title">Étiquettes <span class="app-version" id="appVersion"></span></h1>
+  <p class="app-sub">APLI 52,5 × 29,7 mm · 40 étiquettes par page A4</p>
+
+  <!-- ===== Fichier ===== -->
+  <section class="panel">
+    <h2>Fichier</h2>
+    <div class="btns">
+      <button id="export" title="Télécharger un fichier .json avec toutes les pages">Exporter…</button>
+      <button id="import" title="Ouvrir un fichier .json exporté auparavant">Importer…</button>
+      <button id="clear" class="danger">Tout effacer</button>
+    </div>
+    <input id="importFile" type="file" accept=".json,application/json" hidden>
+    <p class="muted">
+      ✓ Enregistré automatiquement dans ce navigateur.<br>
+      « Exporter » garde une copie de toutes les pages dans un fichier, que « Importer » peut rouvrir (même sur un autre ordinateur).
+    </p>
+  </section>
+
+  <!-- ===== Pages ===== -->
+  <section class="panel">
+    <h2>Pages</h2>
+    <ol class="page-list" id="pageList"></ol>
+    <div class="btns">
+      <button id="addPage">+ Nouvelle page</button>
+      <button id="dupPage">Dupliquer</button>
+      <button id="delPage" class="danger">Supprimer</button>
+    </div>
+  </section>
+
+  <!-- ===== Style ===== -->
+  <section class="panel">
+    <h2>Style</h2>
+    <p id="target"></p>
+    <div class="row">
+      <label class="lbl" for="font">Police</label>
+      <select id="font">
+        <option>Arial</option>
+        <option>Helvetica</option>
+        <option>Verdana</option>
+        <option>Trebuchet MS</option>
+        <option>Georgia</option>
+        <option>Times New Roman</option>
+        <option>Courier New</option>
+        <option>Comic Sans MS</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="lbl" for="size">Taille</label>
+      <input id="size" type="number" min="5" max="72" step="0.5"> pt
+    </div>
+    <div class="row">
+      <span class="lbl">Texte</span>
+      <div class="seg"><button id="bold" title="Gras (Ctrl+B ou ⌘+B)"><b>Gras</b></button></div>
+    </div>
+    <div class="row">
+      <span class="lbl">Horizontal</span>
+      <div class="seg" id="align">
+        <button data-v="left">Gauche</button><button data-v="center">Centre</button><button data-v="right">Droite</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="lbl">Vertical</span>
+      <div class="seg" id="valign">
+        <button data-v="top">Haut</button><button data-v="middle">Milieu</button><button data-v="bottom">Bas</button>
+      </div>
+    </div>
+    <div class="apply">
+      Copier ce style sur :
+      <div class="btns">
+        <button id="applyPage">toute la page</button>
+        <button id="applyAll">toutes les pages</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Impression ===== -->
+  <section class="panel">
+    <h2>Impression</h2>
+    <p id="warning"></p>
+    <button id="print" class="primary wide">Imprimer / PDF</button>
+    <ul class="muted">
+      <li>Échelle : <b>100 %</b> (pas « Ajuster à la page »)</li>
+      <li>Marges : <b>Aucune</b></li>
+      <li>PDF : choisir l'imprimante « Enregistrer au format PDF »</li>
+      <li>Toutes les pages sont imprimées ; pour une partie seulement, choisir les pages dans la fenêtre d'impression</li>
+    </ul>
+  </section>
+</aside>
+
+<main>
+  <p class="hint">Cliquez sur une étiquette pour écrire · Entrée = nouvelle ligne · Ctrl+B / ⌘+B = gras</p>
+  <div id="pages"></div>
+</main>
+
+<script>
+  // Version de l'application : à changer ici ET dans le nom du fichier (etiquettes-vX.Y.html)
+  const APP_VERSION = '1.0';
+  document.title = `Étiquettes APLI 52,5 × 29,7 mm — v${APP_VERSION}`;
+  document.getElementById('appVersion').textContent = 'v' + APP_VERSION;
+
+  const PER_PAGE = 40;
+  const COLS = 4;
+  const KEY_V1 = 'etiquettes-apli-52x29';      // ancienne version : une seule page
+  const KEY = 'etiquettes-apli-52x29-v2';      // { pages: [[40 étiquettes], ...] }
+  const DEFAULT = { text: '', font: 'Arial', size: 11, bold: false, align: 'center', valign: 'middle' };
+  const STYLE_KEYS = ['font', 'size', 'bold', 'align', 'valign'];
+  const ALIGNS = ['left', 'center', 'right'];
+  const VALIGNS = { top: 'flex-start', middle: 'center', bottom: 'flex-end' };
+
+  const $ = id => document.getElementById(id);
+  const pagesEl = $('pages');
+  const fontSel = $('font'), sizeIn = $('size'), boldBtn = $('bold');
+
+  let pages = load();
+  let sel = { p: 0, i: 0 };
+  let cells = [];   // cells[p][i] = { el, text }
+
+  // ---------- Données ----------
+  function emptyPage() { return Array.from({ length: PER_PAGE }, () => ({ ...DEFAULT })); }
+  function cleanLabel(c) {
+    c = c || {};
+    const size = Number(c.size);
+    return {
+      text: typeof c.text === 'string' ? c.text : '',
+      font: typeof c.font === 'string' ? c.font : DEFAULT.font,
+      size: size >= 5 && size <= 72 ? size : DEFAULT.size,
+      bold: c.bold === true,
+      align: ALIGNS.includes(c.align) ? c.align : DEFAULT.align,
+      valign: c.valign in VALIGNS ? c.valign : DEFAULT.valign,
+    };
+  }
+  function cleanPage(list) {
+    list = Array.isArray(list) ? list : [];
+    return Array.from({ length: PER_PAGE }, (_, i) => cleanLabel(list[i]));
+  }
+  // Accepte le format multi-pages, l'ancien export ({ labels }) et l'ancien stockage (tableau)
+  function parsePages(json) {
+    if (Array.isArray(json)) return [cleanPage(json)];
+    if (json && Array.isArray(json.pages) && json.pages.length) return json.pages.map(cleanPage);
+    if (json && Array.isArray(json.labels)) return [cleanPage(json.labels)];
+    throw new Error("ce n'est pas un fichier d'étiquettes.");
+  }
+  function load() {
+    try {
+      const v2 = localStorage.getItem(KEY);
+      if (v2) return parsePages(JSON.parse(v2));
+      const v1 = localStorage.getItem(KEY_V1);
+      if (v1) return parsePages(JSON.parse(v1));
+    } catch (e) {}
+    return [emptyPage()];
+  }
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify({ pages }));
+    localStorage.removeItem(KEY_V1);
+  }
+  const filled = page => page.filter(c => c.text.trim()).length;
+
+  // ---------- Planches ----------
+  function render() {
+    pagesEl.innerHTML = '';
+    cells = [];
+    pages.forEach((page, p) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'page';
+      const title = document.createElement('div');
+      title.className = 'page-title';
+      const sheet = document.createElement('div');
+      sheet.className = 'sheet';
+
+      const row = page.map((label, i) => {
+        const el = document.createElement('div');
+        el.className = 'label';
+        const text = document.createElement('div');
+        text.className = 'text';
+        try { text.contentEditable = 'plaintext-only'; } catch (e) {}
+        if (text.contentEditable !== 'plaintext-only') text.contentEditable = 'true';
+        text.spellcheck = false;
+        text.textContent = label.text;
+        el.appendChild(text);
+        sheet.appendChild(el);
+
+        el.addEventListener('mousedown', e => {
+          if (e.target === el) { e.preventDefault(); text.focus(); }
+        });
+        text.addEventListener('focus', () => select(p, i));
+        text.addEventListener('keydown', e => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setStyle('bold', !pages[p][i].bold); }
+        });
+        text.addEventListener('input', () => {
+          pages[p][i].text = text.innerText.replace(/\n$/, '');
+          check(p, i); updateStatus(); save();
+        });
+        return { el, text };
+      });
+
+      wrap.append(title, sheet);
+      pagesEl.appendChild(wrap);
+      cells.push(row);
+      page.forEach((_, i) => applyStyle(p, i));
+    });
+
+    if (sel.p >= pages.length) sel = { p: pages.length - 1, i: 0 };
+    select(sel.p, sel.i);
+    checkAll();
+  }
+
+  function applyStyle(p, i) {
+    const c = pages[p][i], { el, text } = cells[p][i];
+    text.style.fontFamily = `"${c.font}", sans-serif`;
+    text.style.fontSize = c.size + 'pt';
+    text.style.fontWeight = c.bold ? 'bold' : 'normal';
+    text.style.textAlign = c.align;
+    el.style.alignItems = VALIGNS[c.valign];
+  }
+
+  // ---------- Sélection et panneau Style ----------
+  function select(p, i) {
+    document.querySelectorAll('.label.selected').forEach(el => el.classList.remove('selected'));
+    sel = { p, i };
+    cells[p][i].el.classList.add('selected');
+    refreshStylePanel();
+    updateStatus();
+  }
+  function refreshStylePanel() {
+    const { p, i } = sel, c = pages[p][i];
+    const row = Math.floor(i / COLS) + 1, col = (i % COLS) + 1;
+    $('target').textContent = `Page ${p + 1} · étiquette ${i + 1} (ligne ${row}, col. ${col})`;
+    fontSel.value = c.font;
+    sizeIn.value = c.size;
+    boldBtn.classList.toggle('on', c.bold);
+    document.querySelectorAll('#align button').forEach(b => b.classList.toggle('on', b.dataset.v === c.align));
+    document.querySelectorAll('#valign button').forEach(b => b.classList.toggle('on', b.dataset.v === c.valign));
+  }
+  function setStyle(key, value) {
+    const { p, i } = sel;
+    pages[p][i][key] = value;
+    applyStyle(p, i); check(p, i); refreshStylePanel(); updateStatus(); save();
+  }
+
+  fontSel.addEventListener('change', () => setStyle('font', fontSel.value));
+  sizeIn.addEventListener('input', () => {
+    const v = parseFloat(sizeIn.value);
+    if (v >= 5 && v <= 72) setStyle('size', v);
+  });
+  boldBtn.addEventListener('click', () => setStyle('bold', !pages[sel.p][sel.i].bold));
+  document.querySelectorAll('#align button').forEach(b => b.addEventListener('click', () => setStyle('align', b.dataset.v)));
+  document.querySelectorAll('#valign button').forEach(b => b.addEventListener('click', () => setStyle('valign', b.dataset.v)));
+
+  function copyStyleTo(pageIndexes) {
+    const src = pages[sel.p][sel.i];
+    pageIndexes.forEach(p => pages[p].forEach((c, i) => {
+      STYLE_KEYS.forEach(k => { c[k] = src[k]; });
+      applyStyle(p, i);
+    }));
+    checkAll(); save();
+  }
+  $('applyPage').addEventListener('click', () => copyStyleTo([sel.p]));
+  $('applyAll').addEventListener('click', () => copyStyleTo(pages.map((_, p) => p)));
+
+  // ---------- Débordement et état ----------
+  function check(p, i) {
+    const { el, text } = cells[p][i];
+    const cs = getComputedStyle(el);
+    const avail = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const over = text.scrollHeight > avail + 0.5 || text.scrollWidth > text.clientWidth + 0.5;
+    el.classList.toggle('overflow', over);
+  }
+  function checkAll() {
+    cells.forEach((row, p) => row.forEach((_, i) => check(p, i)));
+    updateStatus();
+  }
+  function overflowByPage() {
+    return cells.map(row => row.filter(c => c.el.classList.contains('overflow')).length);
+  }
+  const plural = (n, one, many) => n > 1 ? many : one;
+
+  // Met à jour : liste des pages, titres des planches, boutons Pages et avertissement d'impression
+  function updateStatus() {
+    const counts = overflowByPage();
+    const total = counts.reduce((a, b) => a + b, 0);
+
+    const list = $('pageList');
+    list.innerHTML = '';
+    pages.forEach((page, p) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.className = p === sel.p ? 'current' : '';
+      b.innerHTML = `<span>Page ${p + 1}</span><span class="info">${filled(page)} / ${PER_PAGE}` +
+        (counts[p] ? ` <span class="bad">⚠ ${counts[p]}</span>` : '') + `</span>`;
+      b.title = `${filled(page)} étiquette(s) remplie(s)` + (counts[p] ? `, ${counts[p]} qui débord(ent)` : '');
+      b.addEventListener('click', () => { select(p, sel.p === p ? sel.i : 0); scrollToPage(p); });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+
+    document.querySelectorAll('.page-title').forEach((t, p) => {
+      t.className = 'page-title' + (p === sel.p ? ' current' : '');
+      t.textContent = `Page ${p + 1} / ${pages.length}`;
+      if (counts[p]) {
+        const s = document.createElement('span');
+        s.className = 'bad';
+        s.textContent = `⚠ ${counts[p]} ${plural(counts[p], 'déborde', 'débordent')}`;
+        t.appendChild(s);
+      }
+    });
+
+    $('dupPage').textContent = `Dupliquer la page ${sel.p + 1}`;
+    $('delPage').textContent = `Supprimer la page ${sel.p + 1}`;
+    $('delPage').disabled = pages.length === 1;
+
+    const w = $('warning');
+    if (total) {
+      const where = counts.map((c, p) => c ? p + 1 : 0).filter(Boolean);
+      w.className = 'bad';
+      w.textContent = `⚠ ${total} ${plural(total, 'étiquette déborde', 'étiquettes débordent')}` +
+        (pages.length > 1 ? ` (${plural(where.length, 'page', 'pages')} ${where.join(', ')})` : '') +
+        ` : le texte sera coupé.`;
+    } else {
+      w.className = 'ok';
+      w.textContent = `✓ Aucun texte ne déborde · ${pages.length} ${plural(pages.length, 'page', 'pages')} à imprimer`;
+    }
+  }
+
+  // ---------- Pages ----------
+  function scrollToPage(p) {
+    pagesEl.children[p]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('addPage').addEventListener('click', () => {
+    pages.push(emptyPage());
+    sel = { p: pages.length - 1, i: 0 };
+    render(); save(); scrollToPage(sel.p);
+  });
+  $('dupPage').addEventListener('click', () => {
+    const p = sel.p;
+    pages.splice(p + 1, 0, pages[p].map(c => ({ ...c })));
+    sel = { p: p + 1, i: sel.i };
+    render(); save(); scrollToPage(p + 1);
+  });
+  $('delPage').addEventListener('click', () => {
+    const p = sel.p;
+    if (pages.length === 1) return;
+    if (filled(pages[p]) && !confirm(`Supprimer la page ${p + 1} et son contenu ?`)) return;
+    pages.splice(p, 1);
+    sel = { p: Math.min(p, pages.length - 1), i: 0 };
+    render(); save(); scrollToPage(sel.p);
+  });
+
+  // ---------- Fichier ----------
+  $('clear').addEventListener('click', () => {
+    if (!confirm('Effacer toutes les pages et repartir d\'une page vide ?')) return;
+    pages = [emptyPage()];
+    sel = { p: 0, i: 0 };
+    render(); save();
+  });
+
+  $('export').addEventListener('click', () => {
+    const payload = { format: KEY_V1, version: 3, appVersion: APP_VERSION, pages };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `etiquettes-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  const importFile = $('importFile');
+  $('import').addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', async () => {
+    const file = importFile.files[0];
+    importFile.value = '';
+    if (!file) return;
+    let imported;
+    try {
+      imported = parsePages(JSON.parse(await file.text()));
+    } catch (e) {
+      alert('Impossible de lire ce fichier : ' + e.message);
+      return;
+    }
+    if (pages.some(filled) && !confirm('Remplacer toutes les pages actuelles par celles du fichier ?')) return;
+    pages = imported;
+    sel = { p: 0, i: 0 };
+    render(); save();
+  });
+
+  // ---------- Impression ----------
+  $('print').addEventListener('click', () => {
+    const n = overflowByPage().reduce((a, b) => a + b, 0);
+    if (n && !confirm(`${n} étiquette(s) débordent : le texte sera coupé à l'impression.\nImprimer quand même ?`)) return;
+    window.print();
+  });
+
+  render();
+  if (document.fonts) document.fonts.ready.then(checkAll);
+</script>
+</body>
+</html>
