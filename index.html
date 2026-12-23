@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="nojs">
 <head>
 <meta charset="utf-8">
-<title>Étiquettes APLI</title>
+<title>Étiquettes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z' fill='%232f5c9e'/%3E%3Ccircle cx='8' cy='8' r='1.8' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-  /* Planches A4 : la grille (colonnes, lignes, marge du haut) dépend du format de chaque page, voir FORMATS */
+  /* Une planche A4 ; la grille (colonnes, lignes, marge du haut) dépend du format, voir FORMATS */
   :root {
     --pad: 5mm; /* marge intérieure de chaque étiquette : l'imprimante ne peut pas imprimer près du bord de la feuille */
     --brand: #2f5c9e; --brand-dark: #234a82; --blue: #2563eb; --red: #b91c1c;
@@ -28,40 +29,67 @@
   select, input[type=number], input[type=text] { padding: 3px 5px; border: 1px solid #c4c4c4; border-radius: 2px; background: #fff; }
   svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
+  /* Fichier vu sans application (aperçu du Finder, JavaScript désactivé) : seulement la planche */
+  .nojs .titlebar, .nojs .ribbon, .nojs .infobar, .nojs .statusbar, .nojs .help { display: none !important; }
+
   /* ---------- Barre de titre ---------- */
   .titlebar {
-    flex: none; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 10px;
+    flex: none; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px;
     background: var(--brand); color: #fff;
   }
-  .titlebar .logo { width: 20px; height: 20px; }
-  .qat { display: flex; gap: 2px; padding-right: 10px; border-right: 1px solid rgba(255,255,255,.3); }
-  .qat button { background: none; border: 1px solid transparent; color: #fff; padding: 3px 5px; }
-  .qat button:hover { background: rgba(255,255,255,.18); border-color: transparent; }
-  .qat svg { width: 18px; height: 18px; display: block; }
-  .doc-title { flex: 1; display: flex; justify-content: center; align-items: center; gap: 6px; min-width: 0; }
-  #docName {
-    background: transparent; border: 1px solid transparent; color: #fff; font-weight: 600; text-align: center;
-    max-width: 50%; min-width: 6ch;
+  .titlebar .logo { width: 20px; height: 20px; flex: none; margin: 0 4px; }
+  .tb { display: flex; gap: 2px; }
+  .tb button {
+    display: flex; align-items: center; gap: 5px; background: none; border: 1px solid transparent; color: #fff; padding: 4px 8px;
   }
-  #docName:hover { border-color: rgba(255,255,255,.4); }
-  #docName:focus { background: #fff; color: #222; outline: none; }
-  .doc-title .app-name { opacity: .85; white-space: nowrap; }
-  #savedStatus { font-size: 12px; opacity: .9; white-space: nowrap; }
+  .tb button:hover, .tb button.open { background: rgba(255,255,255,.18); border-color: transparent; }
+  .tb svg { width: 17px; height: 17px; display: block; }
+  .tb svg[hidden] { display: none; }
+  .tb .caret { width: 10px; height: 10px; opacity: .8; }
+  .doc-title { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; min-width: 0; }
+  #docName {
+    display: flex; align-items: center; gap: 5px; min-width: 140px; max-width: 60%;
+    background: none; border: 1px solid transparent; color: #fff; font-weight: 600; padding: 3px 8px;
+  }
+  #docName:hover, #docName.open { background: rgba(255,255,255,.18); border-color: transparent; }
+  @media (max-width: 1150px) { .tb .lbl { display: none; } }
+  #docName .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #docName.new .nm { font-weight: normal; font-style: italic; }
+  #docName .caret { width: 10px; height: 10px; flex: none; opacity: .8; }
+  #savedStatus { font-size: 12px; white-space: nowrap; padding: 2px 8px; border-radius: 3px; }
+  #savedStatus.dirty { background: #fde68a; color: #7c2d12; font-weight: 600; }
+  #helpBtn { width: 28px; height: 28px; padding: 0; border-radius: 50%; background: none; border: 1px solid rgba(255,255,255,.6); color: #fff; font-weight: 700; }
+  #helpBtn:hover, #helpBtn.on { background: rgba(255,255,255,.2); }
   #appVersion { font-size: 11px; opacity: .65; }
 
-  /* ---------- Onglets et ruban ---------- */
-  .tabs { flex: none; display: flex; padding: 0 6px; background: var(--brand); }
-  .tab {
-    background: none; border: 0; border-radius: 0; color: #fff; padding: 6px 16px;
+  /* ---------- Menus déroulants ---------- */
+  .menu {
+    position: fixed; z-index: 60; min-width: 260px; max-width: 420px; padding: 4px 0;
+    background: #fff; color: #222; border: 1px solid #c4c4c4; border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.18);
   }
-  .tab:hover:not(.active) { background: rgba(255,255,255,.15); }
-  .tab.active, .tab.active:hover { background: var(--ribbon); color: var(--brand); }
-  .tab.file { font-weight: 600; background: var(--brand-dark); }
-  .tab.file:hover { background: #1b3c6c; }
+  .menu[hidden] { display: none; }
+  .menu button {
+    display: flex; width: 100%; align-items: baseline; gap: 12px; border: 0; border-radius: 0; background: none;
+    text-align: left; padding: 6px 14px;
+  }
+  .menu button:hover { background: #e8eef8; }
+  .menu .k { margin-left: auto; color: #888; font-size: 12px; white-space: nowrap; }
+  .menu .sub { color: #777; font-size: 12px; white-space: nowrap; }
+  .menu .item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu h4 { margin: 6px 0 2px; padding: 4px 14px 0; border-top: 1px solid #e5e5e5; color: #666; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .menu .note { padding: 6px 14px; color: #555; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+  .menu form { padding: 8px 14px 10px; border-bottom: 1px solid #e5e5e5; margin-bottom: 4px; }
+  .menu form label { display: block; margin-bottom: 4px; color: #666; font-size: 12px; }
+  .menu form .row { display: flex; align-items: center; gap: 4px; }
+  .menu form input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #c4c4c4; border-radius: 3px; }
+  .menu form input:focus { outline: 2px solid #9bb6e0; border-color: var(--brand); }
+  .menu form .ext { color: #666; }
+  .menu form button { width: auto; display: inline-block; margin-left: 4px; border: 1px solid var(--brand); border-radius: 3px; background: var(--brand); color: #fff; padding: 3px 10px; }
+  .menu form button:hover { background: var(--brand-dark); }
+  .menu .note code { font-size: 11px; background: #f3f3f3; padding: 1px 3px; border-radius: 2px; }
 
-  .ribbon { flex: none; height: 98px; padding: 6px 4px 0; background: var(--ribbon); border-bottom: 1px solid var(--line); }
-  .ribbon-panel { display: none; height: 100%; }
-  .ribbon-panel.active { display: flex; }
+  /* ---------- Ruban ---------- */
+  .ribbon { flex: none; display: flex; height: 84px; padding: 6px 4px 0; background: var(--ribbon); border-bottom: 1px solid var(--line); }
   .group { display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid var(--line); }
   .group-body { flex: 1; display: flex; gap: 6px; align-items: flex-start; }
   .group-label { padding: 2px 0 5px; text-align: center; color: #666; font-size: 11px; white-space: nowrap; }
@@ -72,32 +100,32 @@
   .rb.on, .rb.on:hover { background: #c5d5ee; border-color: #9bb6e0; }
   .rb.icon { padding: 3px 4px; }
   .rb.icon svg { width: 17px; height: 17px; display: block; }
-  .rb.big { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 66px; padding: 4px 6px; font-size: 12px; }
-  .rb.big svg { width: 28px; height: 28px; color: var(--brand); }
+  .rb.big { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 66px; padding: 2px 6px; font-size: 12px; }
+  .rb.big svg { width: 26px; height: 26px; color: var(--brand); }
   .rb.big.danger svg { color: var(--red); }
-  .rb.wide { text-align: left; }
+  .rb.wide { display: flex; align-items: center; gap: 6px; text-align: left; font-size: 12px; }
+  .rb.wide svg { width: 16px; height: 16px; color: var(--red); }
   #font { width: 150px; }
   #size { width: 56px; }
+  #format { width: 220px; }
   .bold-g { font-weight: 800; font-family: Georgia, serif; font-size: 15px; width: 17px; text-align: center; line-height: 17px; }
   .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
-  .hint-text { color: #555; font-size: 12px; max-width: 220px; line-height: 1.35; }
 
-  /* ---------- Zone de travail ---------- */
-  .workspace { flex: 1; display: flex; min-height: 0; }
-  .nav { flex: none; width: 190px; overflow-y: auto; padding: 10px; background: #fff; border-right: 1px solid var(--line); }
-  .nav h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #444; }
-  .page-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
-  .page-list button { width: 100%; text-align: left; padding: 6px 8px; display: block; }
-  .page-list button.current { border-color: var(--brand); background: #e8eef8; }
-  .page-list .pl-name { font-weight: 600; }
-  .page-list .pl-info { display: block; color: #666; font-size: 11px; }
-  .page-list .bad { color: var(--red); font-weight: 600; }
+  /* ---------- Barre d'information (sous le ruban) ---------- */
+  .infobar {
+    flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 14px;
+    background: #fff8db; border-bottom: 1px solid #ecd98b; color: #4a3b00; font-size: 13px;
+  }
+  .infobar[hidden] { display: none; }
+  .infobar .grow { flex: 1; }
+  .infobar svg { width: 18px; height: 18px; flex: none; color: #a16207; }
+  #infoActions { display: flex; gap: 6px; }
+  .infobar button { padding: 2px 10px; font-size: 12px; white-space: nowrap; }
 
-  .canvas { flex: 1; overflow: auto; padding: 20px 24px 40px; background: #e3e3e3; }
-  .page { width: 210mm; margin: 0 auto 24px; }
-  .page-title { margin-bottom: 5px; color: #666; font-size: 12px; }
-  .page-title.current { color: var(--brand); font-weight: 600; }
-  .page-title .bad { color: var(--red); margin-left: 8px; font-weight: 600; }
+  /* ---------- Zone de travail : planche + aide ---------- */
+  .workspace { flex: 1; min-height: 0; display: flex; }
+  .canvas { flex: 1; min-width: 0; overflow: auto; padding: 20px 24px 40px; background: #e3e3e3; }
+  .page { width: 210mm; margin: 0 auto; }
   .sheet {
     width: 210mm; height: 297mm; background: #fff;
     box-shadow: 0 1px 3px rgba(0,0,0,.25), 0 4px 14px rgba(0,0,0,.12);
@@ -115,6 +143,17 @@
     white-space: pre-wrap; overflow-wrap: normal; outline: none;
   }
 
+  .help { flex: none; width: 330px; overflow-y: auto; padding: 14px 18px 30px; background: #fff; border-left: 1px solid var(--line); }
+  .help[hidden] { display: none; }
+  .help-head { display: flex; align-items: center; justify-content: space-between; }
+  .help h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  .help h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; color: var(--brand); }
+  .help p, .help li { font-size: 13px; line-height: 1.5; color: #333; }
+  .help ul, .help ol { padding-left: 18px; margin: 4px 0; }
+  .help .muted { color: #666; font-size: 12px; }
+  .help kbd { font: 11px ui-monospace, monospace; padding: 1px 4px; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 3px; background: #fafafa; }
+  #helpClose { background: none; border: 0; font-size: 18px; padding: 0 6px; color: #666; }
+
   /* ---------- Barre d'état ---------- */
   .statusbar {
     flex: none; height: 26px; display: flex; align-items: center; gap: 18px; padding: 0 12px;
@@ -129,53 +168,26 @@
   .zoom input { width: 110px; accent-color: #fff; }
   #zoomVal { width: 38px; text-align: right; }
 
-  /* ---------- Menu Fichier (plein écran) ---------- */
-  .backstage { position: fixed; inset: 0; z-index: 50; display: none; background: #fff; }
-  .backstage.open { display: flex; }
-  .bs-nav { flex: none; width: 220px; display: flex; flex-direction: column; padding: 8px 0; background: var(--brand); color: #fff; }
-  .bs-nav button { background: none; border: 0; border-radius: 0; color: #fff; text-align: left; padding: 11px 26px; font-size: 14px; }
-  .bs-nav button:hover { background: rgba(255,255,255,.15); }
-  .bs-nav button.active { background: var(--brand-dark); }
-  .bs-nav .bs-back { display: flex; align-items: center; gap: 8px; padding: 12px 22px 18px; }
-  .bs-nav .bs-back svg { width: 26px; height: 26px; }
-  .bs-content { flex: 1; overflow: auto; padding: 34px 52px; }
-  .bs-view { display: none; max-width: 780px; }
-  .bs-view.active { display: block; }
-  .bs-view h2 { margin: 0 0 22px; font-size: 30px; font-weight: 300; }
-  .bs-view h3 { margin: 26px 0 8px; font-size: 15px; font-weight: 600; }
-  .bs-view p, .bs-view li { font-size: 14px; line-height: 1.5; color: #333; }
-  .bs-view .muted { color: #666; font-size: 13px; }
-
-  .doc-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid #e5e5e5; }
-  .doc-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #e5e5e5; }
-  .doc-list li:hover { background: #f5f8fc; }
-  .doc-list li.current { background: #e8eef8; }
-  .doc-list .doc-icon { width: 30px; height: 30px; color: var(--brand); flex: none; }
-  .doc-main { flex: 1; min-width: 0; }
-  .doc-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .doc-meta { font-size: 12px; color: #666; }
-  .doc-open-tag { font-size: 12px; color: var(--brand); font-weight: 600; padding: 0 6px; }
-
-  .tile {
-    display: inline-flex; flex-direction: column; align-items: center; gap: 10px; width: 160px; padding: 14px;
-    border: 1px solid #d0d0d0; border-radius: 4px; background: #fff;
-  }
-  .tile .tile-page { width: 100px; height: 140px; border: 1px solid #bbb; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-  .big-action { display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; font-size: 15px; }
-  .big-action svg { width: 30px; height: 30px; }
-  #warning { font-weight: 600; font-size: 15px; }
-  #warning.ok { color: #15803d; }
-  #warning.bad { color: var(--red); }
+  /* ---------- Boîtes de dialogue ---------- */
+  dialog { border: 0; border-radius: 6px; padding: 22px 26px 18px; max-width: 480px; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  dialog::backdrop { background: rgba(0,0,0,.3); }
+  dialog h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+  dialog p, dialog li { font-size: 14px; line-height: 1.5; }
+  dialog ul { padding-left: 20px; }
+  dialog .actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 18px; }
+  dialog .actions .grow { flex: 1; }
+  dialog label { font-size: 12px; color: #555; display: flex; align-items: center; gap: 5px; }
+  #printWarn { font-weight: 600; }
+  #printWarn.ok { color: #15803d; }
+  #printWarn.bad { color: var(--red); }
 
   @page { size: A4; margin: 0; }
   @media print {
     body { display: block; height: auto; background: #fff; }
-    .titlebar, .tabs, .ribbon, .nav, .statusbar, .backstage, .page-title { display: none !important; }
+    .titlebar, .ribbon, .infobar, .statusbar, .help, .menu, dialog { display: none !important; }
     .workspace { display: block; }
     .canvas { overflow: visible; padding: 0; background: #fff; }
     #pages { zoom: 1 !important; }
-    .page { margin: 0; break-after: page; }
-    .page:last-child { break-after: auto; }
     /* un poil moins que 297 mm pour éviter une page blanche due aux arrondis */
     .sheet { height: 296.8mm; overflow: hidden; box-shadow: none; }
     .label, .label.selected, .label.overflow { outline: none; background: none; }
@@ -184,140 +196,178 @@
 </head>
 <body>
 
-<!-- ===== Barre de titre ===== -->
+<!-- ===== Barre de titre : commandes du fichier ===== -->
 <header class="titlebar">
   <svg class="logo" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.6"/></svg>
-  <div class="qat">
-    <button id="qatPrint" title="Imprimer (Ctrl+P)"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3M7 14h10v7H7z"/></svg></button>
-    <button id="qatNew" title="Nouveau document"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6"/></svg></button>
+  <div class="tb">
+    <button id="newBtn" title="Nouvelle planche, dans une nouvelle fenêtre">
+      <svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6"/></svg><span class="lbl">Nouveau</span>
+    </button>
+    <button id="openBtn" title="Ouvrir un fichier (Ctrl+O)">
+      <svg viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Ouvrir</span>
+      <svg class="caret" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3"/></svg>
+    </button>
+    <button id="saveBtn" title="Enregistrer (Ctrl+S)">
+      <svg viewBox="0 0 24 24" class="ic-save"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg><svg viewBox="0 0 24 24" class="ic-dl" hidden><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg><span class="lbl">Enregistrer</span>
+    </button>
+    <button id="printBtn" title="Imprimer (Ctrl+P)">
+      <svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3M7 14h10v7H7z"/></svg><span class="lbl">Imprimer</span>
+    </button>
   </div>
   <div class="doc-title">
-    <input id="docName" type="text" maxlength="80" title="Cliquez pour renommer le document">
-    <span class="app-name">— Étiquettes</span>
+    <button id="docName" title="Nom et emplacement du fichier"><span class="nm"></span><svg class="caret" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3"/></svg></button>
+    <span id="savedStatus"></span>
   </div>
-  <span id="savedStatus" title="Enregistré automatiquement dans ce navigateur"></span>
+  <button id="helpBtn" title="Comment ça marche ?">?</button>
   <span id="appVersion"></span>
 </header>
 
-<!-- ===== Onglets ===== -->
-<nav class="tabs">
-  <button class="tab file" id="fileTab">Fichier</button>
-  <button class="tab active" data-tab="accueil">Accueil</button>
-  <button class="tab" data-tab="miseenpage">Mise en page</button>
-</nav>
+<div class="menu" id="openMenu" hidden></div>
+<div class="menu" id="nameMenu" hidden></div>
+<input id="openInput" type="file" accept=".html,.htm,.json,text/html,application/json" hidden>
 
 <!-- ===== Ruban ===== -->
 <div class="ribbon">
-  <!-- Accueil -->
-  <div class="ribbon-panel active" data-panel="accueil">
-    <div class="group">
-      <div class="group-body">
-        <div class="stack">
-          <div class="line">
-            <select id="font" title="Police">
-              <option>Arial</option>
-              <option>Helvetica</option>
-              <option>Verdana</option>
-              <option>Trebuchet MS</option>
-              <option>Georgia</option>
-              <option>Times New Roman</option>
-              <option>Courier New</option>
-              <option>Comic Sans MS</option>
-            </select>
-            <input id="size" type="number" min="5" max="72" step="0.5" title="Taille de police (pt)">
-          </div>
-          <div class="line">
-            <button class="rb icon" id="bold" title="Gras (Ctrl+B)"><div class="bold-g">G</div></button>
-            <span class="sep"></span>
-            <button class="rb icon" id="sizeUp" title="Agrandir la police"><svg viewBox="0 0 20 20"><path d="M2 16l4.5-12L11 16M3.8 11.5h5.4M14 9l2.5-3L19 9"/></svg></button>
-            <button class="rb icon" id="sizeDown" title="Réduire la police"><svg viewBox="0 0 20 20"><path d="M2 16l4.5-12L11 16M3.8 11.5h5.4M14 6l2.5 3L19 6"/></svg></button>
-          </div>
+  <div class="group">
+    <div class="group-body">
+      <div class="stack">
+        <div class="line">
+          <select id="font" title="Police">
+            <option>Arial</option>
+            <option>Helvetica</option>
+            <option>Verdana</option>
+            <option>Trebuchet MS</option>
+            <option>Georgia</option>
+            <option>Times New Roman</option>
+            <option>Courier New</option>
+            <option>Comic Sans MS</option>
+          </select>
+          <input id="size" type="number" min="5" max="72" step="0.5" title="Taille de police (pt)">
+        </div>
+        <div class="line">
+          <button class="rb icon" id="bold" title="Gras (Ctrl+B)"><div class="bold-g">G</div></button>
+          <span class="sep"></span>
+          <button class="rb icon" id="sizeUp" title="Agrandir la police"><svg viewBox="0 0 20 20"><path d="M2 16l4.5-12L11 16M3.8 11.5h5.4M14 9l2.5-3L19 9"/></svg></button>
+          <button class="rb icon" id="sizeDown" title="Réduire la police"><svg viewBox="0 0 20 20"><path d="M2 16l4.5-12L11 16M3.8 11.5h5.4M14 6l2.5 3L19 6"/></svg></button>
         </div>
       </div>
-      <div class="group-label">Police</div>
     </div>
-
-    <div class="group">
-      <div class="group-body">
-        <div class="stack">
-          <div class="line" id="align">
-            <button class="rb icon" data-v="left" title="Aligner à gauche"><svg viewBox="0 0 16 16"><path d="M2 3h12M2 6.5h8M2 10h12M2 13.5h8"/></svg></button>
-            <button class="rb icon" data-v="center" title="Centrer"><svg viewBox="0 0 16 16"><path d="M2 3h12M4 6.5h8M2 10h12M4 13.5h8"/></svg></button>
-            <button class="rb icon" data-v="right" title="Aligner à droite"><svg viewBox="0 0 16 16"><path d="M2 3h12M6 6.5h8M2 10h12M6 13.5h8"/></svg></button>
-          </div>
-          <div class="line" id="valign">
-            <button class="rb icon" data-v="top" title="Aligner en haut"><svg viewBox="0 0 16 16"><path d="M2 2h12M5 5.5h6M5 8.5h6"/></svg></button>
-            <button class="rb icon" data-v="middle" title="Centrer verticalement"><svg viewBox="0 0 16 16"><path d="M2 2h12M2 14h12M5 6.5h6M5 9.5h6"/></svg></button>
-            <button class="rb icon" data-v="bottom" title="Aligner en bas"><svg viewBox="0 0 16 16"><path d="M2 14h12M5 7.5h6M5 10.5h6"/></svg></button>
-          </div>
-        </div>
-      </div>
-      <div class="group-label">Alignement</div>
-    </div>
-
-    <div class="group">
-      <div class="group-body">
-        <div class="stack">
-          <button class="rb wide" id="applyPage" title="Applique police, taille, gras et alignement de l'étiquette sélectionnée à toute la page">Appliquer à toute la page</button>
-          <button class="rb wide" id="applyAll" title="Applique police, taille, gras et alignement de l'étiquette sélectionnée à toutes les pages">Appliquer à toutes les pages</button>
-        </div>
-      </div>
-      <div class="group-label">Reproduire le style</div>
-    </div>
-
-    <div class="group">
-      <div class="group-body">
-        <p class="hint-text">Cliquez sur une étiquette pour écrire.<br>Entrée = nouvelle ligne.<br>Ctrl+B (⌘+B) = gras.</p>
-      </div>
-      <div class="group-label">Aide</div>
-    </div>
+    <div class="group-label">Police</div>
   </div>
 
-  <!-- Mise en page -->
-  <div class="ribbon-panel" data-panel="miseenpage">
-    <div class="group">
-      <div class="group-body">
-        <div class="stack">
-          <select id="format" title="Format de la page sélectionnée"></select>
-          <span class="hint-text">Planche A4 APLI · marge intérieure 5 mm</span>
+  <div class="group">
+    <div class="group-body">
+      <div class="stack">
+        <div class="line" id="align">
+          <button class="rb icon" data-v="left" title="Aligner à gauche"><svg viewBox="0 0 16 16"><path d="M2 3h12M2 6.5h8M2 10h12M2 13.5h8"/></svg></button>
+          <button class="rb icon" data-v="center" title="Centrer"><svg viewBox="0 0 16 16"><path d="M2 3h12M4 6.5h8M2 10h12M4 13.5h8"/></svg></button>
+          <button class="rb icon" data-v="right" title="Aligner à droite"><svg viewBox="0 0 16 16"><path d="M2 3h12M6 6.5h8M2 10h12M6 13.5h8"/></svg></button>
+        </div>
+        <div class="line" id="valign">
+          <button class="rb icon" data-v="top" title="Aligner en haut"><svg viewBox="0 0 16 16"><path d="M2 2h12M5 5.5h6M5 8.5h6"/></svg></button>
+          <button class="rb icon" data-v="middle" title="Centrer verticalement"><svg viewBox="0 0 16 16"><path d="M2 2h12M2 14h12M5 6.5h6M5 9.5h6"/></svg></button>
+          <button class="rb icon" data-v="bottom" title="Aligner en bas"><svg viewBox="0 0 16 16"><path d="M2 14h12M5 7.5h6M5 10.5h6"/></svg></button>
         </div>
       </div>
-      <div class="group-label" id="formatGroupLabel">Format de la page</div>
     </div>
-    <div class="group">
-      <div class="group-body">
-        <button class="rb big" id="addPage" title="Ajouter une page vide (même format que la page sélectionnée)">
-          <svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6"/></svg>Nouvelle page
-        </button>
-        <button class="rb big" id="dupPage">
-          <svg viewBox="0 0 24 24"><path d="M9 7h7l3 3v11H9zM5 17V3h8"/></svg>Dupliquer
-        </button>
-        <button class="rb big danger" id="delPage">
-          <svg viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>Supprimer
+    <div class="group-label">Alignement</div>
+  </div>
+
+  <div class="group">
+    <div class="group-body">
+      <button class="rb big" id="applyAll" title="Applique police, taille, gras et alignement de l'étiquette sélectionnée à toutes les étiquettes">
+        <svg viewBox="0 0 24 24"><path d="M5 4h11v5H5zM16 6.5h3v5h-7v3M10.5 14.5h3v6h-3z"/></svg>Appliquer à toutes
+      </button>
+    </div>
+    <div class="group-label">Reproduire le style</div>
+  </div>
+
+  <div class="group">
+    <div class="group-body">
+      <div class="stack">
+        <select id="format" title="Format de la planche A4 (marge intérieure 5 mm)"></select>
+        <button class="rb wide" id="clearText" title="Effacer le texte de toutes les étiquettes (le style est gardé)">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>Effacer tout le texte
         </button>
       </div>
-      <div class="group-label" id="pagesGroupLabel">Pages</div>
     </div>
+    <div class="group-label">Planche</div>
   </div>
 </div>
 
-<!-- ===== Zone de travail ===== -->
+<!-- ===== Barre d'information ===== -->
+<div class="infobar" id="infobar" hidden>
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.5v.5"/></svg>
+  <span id="infoText"></span>
+  <span class="grow"></span>
+  <span id="infoActions"></span>
+  <button id="infoClose">Fermer</button>
+</div>
+
+<!-- ===== Planche et aide ===== -->
 <div class="workspace">
-  <aside class="nav">
-    <h3>Navigation</h3>
-    <ol class="page-list" id="pageList"></ol>
-    <button id="addPageNav">+ Nouvelle page</button>
-  </aside>
   <main class="canvas" id="canvas">
     <div id="pages"></div>
   </main>
+
+  <aside class="help" id="help" hidden>
+    <div class="help-head"><h2>Comment ça marche ?</h2><button id="helpClose" title="Fermer l'aide (Échap)">×</button></div>
+    <p><b>Une planche = un fichier sur votre ordinateur.</b> Le fichier (.html) contient l'application et vos étiquettes :
+       <b>double-cliquez dessus</b> pour le rouvrir, le modifier et l'imprimer. Rien n'est envoyé sur Internet.</p>
+
+    <h3>Écrire</h3>
+    <ul>
+      <li>Cliquez sur une étiquette pour écrire ; <kbd>Entrée</kbd> = nouvelle ligne.</li>
+      <li><kbd>Ctrl</kbd>+<kbd>B</kbd> = gras. Les boutons du ruban s'appliquent à l'étiquette sélectionnée ;
+          « Appliquer à toutes » recopie son style partout.</li>
+      <li>Une étiquette encadrée de <b style="color:var(--red)">rouge</b> déborde : son texte serait coupé à l'impression.</li>
+    </ul>
+
+    <h3>Enregistrer</h3>
+    <ul>
+      <li><b>Enregistrer</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) écrit la planche dans son fichier.
+          En haut, <b>« Non enregistré »</b> en jaune signale des modifications à enregistrer.</li>
+      <li><b>Nom du fichier</b> : cliquez sur le nom, en haut au centre, pour le choisir ou le changer.</li>
+      <li data-browser="write"><b>Enregistrer sous…</b> (<kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd>) crée un autre fichier.</li>
+      <li>Si la fenêtre est fermée sans enregistrer, les modifications sont proposées à la réouverture du fichier.</li>
+    </ul>
+
+    <div data-browser="write">
+      <h3>Avec Chrome ou Edge</h3>
+      <p>Le navigateur n'a pas le droit de modifier un fichier ouvert par double-clic. Au premier enregistrement,
+         il vous demande donc de <b>choisir le fichier</b> : choisissez le même et confirmez « Remplacer ».
+         Ensuite, <kbd>Ctrl</kbd>+<kbd>S</kbd> enregistre sans rien demander.</p>
+      <p>Le plus pratique : <b>Ouvrir › Récents</b>. Un fichier ouvert depuis cette liste s'enregistre directement.</p>
+    </div>
+    <div data-browser="download">
+      <h3>Avec Firefox ou Safari</h3>
+      <p>Ces navigateurs ne peuvent pas modifier un fichier sur l'ordinateur. Le bouton s'appelle donc
+         <b>Télécharger</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) : il télécharge la planche à jour, sous le nom affiché en haut,
+         dans le dossier Téléchargements (avec (1), (2)… si ce nom y existe déjà).</p>
+      <p>Le fichier ouvert auparavant ne change pas : la prochaine fois, <b>ouvrez le fichier téléchargé</b>
+         (vous pouvez ensuite supprimer l'ancien).</p>
+      <p data-browser="firefox">Pour choisir le dossier et remplacer le fichier : menu ☰ › <b>Paramètres</b> › <b>Général</b> ›
+         <b>Téléchargements</b> › cochez <b>« Toujours demander où enregistrer les fichiers »</b>. Ensuite, chaque téléchargement
+         ouvre la fenêtre « Enregistrer » : choisissez le fichier d'origine, puis <b>Remplacer</b>.</p>
+      <p class="muted">Chrome et Edge enregistrent directement dans le fichier.</p>
+    </div>
+
+    <h3>Imprimer</h3>
+    <ul>
+      <li>Échelle <b>100 %</b>, marges <b>Aucune</b>. Pour un PDF : « Enregistrer au format PDF ».</li>
+      <li>Faites d'abord un essai sur une feuille blanche, à comparer à contre-jour avec une planche.</li>
+    </ul>
+
+    <h3>Partager</h3>
+    <p>Envoyez simplement le fichier (e-mail, clé USB…). La personne le double-clique : rien à installer.</p>
+  </aside>
 </div>
 
 <!-- ===== Barre d'état ===== -->
 <footer class="statusbar">
-  <span id="statusPage"></span>
   <span id="target"></span>
   <span id="statusFormat"></span>
+  <span id="statusFilled"></span>
   <button id="statusWarn" title="Aller à la première étiquette qui déborde"></button>
   <span class="grow"></span>
   <div class="zoom">
@@ -328,100 +378,54 @@
   </div>
 </footer>
 
-<!-- ===== Menu Fichier ===== -->
-<div class="backstage" id="backstage">
-  <div class="bs-nav">
-    <button class="bs-back" id="bsBack" title="Retour au document (Échap)">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M13 8l-4 4 4 4M9 12h7"/></svg>
-    </button>
-    <button data-view="ouvrir">Ouvrir</button>
-    <button data-view="nouveau">Nouveau</button>
-    <button data-view="copie">Enregistrer une copie</button>
-    <button data-view="imprimer">Imprimer</button>
-    <button data-view="aide">Aide</button>
+<!-- ===== Boîtes de dialogue ===== -->
+<dialog id="printDlg">
+  <h2>Imprimer</h2>
+  <p id="printWarn"></p>
+  <p>Dans la fenêtre d'impression :</p>
+  <ul>
+    <li>Échelle : <b>100 %</b> (pas « Ajuster à la page »)</li>
+    <li>Marges : <b>Aucune</b></li>
+    <li>Pour un PDF : imprimante <b>« Enregistrer au format PDF »</b></li>
+  </ul>
+  <div class="actions">
+    <label><input type="checkbox" id="printSkip"> Ne plus afficher</label>
+    <span class="grow"></span>
+    <button id="printCancel">Annuler</button>
+    <button class="primary" id="printGo">Imprimer…</button>
   </div>
-  <div class="bs-content">
-    <section class="bs-view" data-view="ouvrir">
-      <h2>Ouvrir</h2>
-      <h3>Mes documents <span class="muted">— enregistrés dans ce navigateur</span></h3>
-      <ul class="doc-list" id="docList"></ul>
-      <h3>Un fichier de l'ordinateur</h3>
-      <p class="muted">Un fichier .json enregistré auparavant (avec « Enregistrer une copie ») ou reçu de quelqu'un. Il s'ajoute à « Mes documents » sans rien remplacer.</p>
-      <button class="big-action" id="import">
-        <svg viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>
-        Ouvrir un fichier…
-      </button>
-      <input id="importFile" type="file" accept=".json,application/json" hidden>
-    </section>
+</dialog>
 
-    <section class="bs-view" data-view="nouveau">
-      <h2>Nouveau</h2>
-      <button class="tile" id="newDoc"><span class="tile-page"></span>Document vide</button>
-    </section>
-
-    <section class="bs-view" data-view="copie">
-      <h2>Enregistrer une copie</h2>
-      <p>Votre travail est déjà enregistré automatiquement <b>dans ce navigateur</b>.</p>
-      <p>Enregistrez aussi une copie dans un fichier pour :</p>
-      <ul>
-        <li>garder une <b>copie de sécurité</b> (si l'historique du navigateur est effacé, le travail est perdu) ;</li>
-        <li><b>envoyer</b> le document à quelqu'un, ou le continuer <b>sur un autre ordinateur</b>.</li>
-      </ul>
-      <p>Le fichier arrive dans le dossier <b>Téléchargements</b>. Pour le rouvrir : Fichier › Ouvrir › « Ouvrir un fichier… ».</p>
-      <button class="big-action primary" id="export">
-        <svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg>
-        <span id="exportLabel">Enregistrer dans un fichier…</span>
-      </button>
-    </section>
-
-    <section class="bs-view" data-view="imprimer">
-      <h2>Imprimer</h2>
-      <p id="warning"></p>
-      <button class="big-action primary" id="print">
-        <svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3M7 14h10v7H7z"/></svg>
-        Imprimer / PDF…
-      </button>
-      <h3>Dans la fenêtre d'impression</h3>
-      <ul>
-        <li>Échelle : <b>100 %</b> (pas « Ajuster à la page »)</li>
-        <li>Marges : <b>Aucune</b></li>
-        <li>Pour un PDF : choisir l'imprimante <b>« Enregistrer au format PDF »</b></li>
-        <li>Toutes les pages sont imprimées ; pour une partie seulement, choisir les pages</li>
-      </ul>
-      <p class="muted">Conseil : faites d'abord un essai sur une feuille blanche, et comparez-la avec une planche d'étiquettes à contre-jour.</p>
-    </section>
-
-    <section class="bs-view" data-view="aide">
-      <h2>Où sont enregistrées mes étiquettes ?</h2>
-      <p>Tout est enregistré <b>automatiquement</b>, à chaque modification, <b>dans ce navigateur</b> sur cet ordinateur. Il n'y a pas de bouton « Enregistrer » à cliquer.</p>
-      <p>Attention, ces documents :</p>
-      <ul>
-        <li>ne sont visibles <b>que dans ce navigateur</b>, sur cet ordinateur (pas sur un autre ordinateur ni dans un autre navigateur) ;</li>
-        <li>sont <b>effacés si vous videz l'historique ou les données de navigation</b>, ou en navigation privée ;</li>
-        <li>sur Safari, peuvent être effacés si vous n'ouvrez pas cette page pendant quelques semaines.</li>
-      </ul>
-      <p>Pour garder une <b>copie de sécurité</b> ou <b>envoyer un document</b> à quelqu'un : Fichier › <b>Enregistrer une copie</b>.
-         Pour la reprendre : Fichier › <b>Ouvrir</b> › « Ouvrir un fichier… » ; elle s'ajoute à « Mes documents » sans rien remplacer.</p>
-    </section>
+<dialog id="saveDlg">
+  <h2>Enregistrer dans <span id="saveDlgName"></span></h2>
+  <p>Le navigateur n'a pas le droit de modifier directement un fichier ouvert par double-clic.</p>
+  <p>Dans la fenêtre suivante, <b>choisissez ce même fichier</b> puis confirmez <b>« Remplacer »</b>.
+     Ensuite, <b>Ctrl+S</b> enregistrera sans rien demander.</p>
+  <div class="actions">
+    <button id="saveDlgCancel">Annuler</button>
+    <button class="primary" id="saveDlgGo">Choisir le fichier…</button>
   </div>
-</div>
+</dialog>
+
+<!-- Données de la planche : mises à jour par l'application et écrites dans le fichier à l'enregistrement -->
+<script type="application/json" id="doc-data">null</script>
 
 <script>
+  // Copie de la page telle que chargée : sert de modèle pour écrire le fichier (application + données)
+  const TEMPLATE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  document.documentElement.classList.remove('nojs');
+
   // Version de l'application (affichée dans la barre de titre)
-  const APP_VERSION = '1.4';
+  const APP_VERSION = '3.1';
 
   // Formats de planches A4, en mm. top / left = marge avant la première étiquette.
   const FORMATS = {
-    '52x29':  { name: '52,5 × 29,7 mm', short: '52,5×29,7', w: 52.5, h: 29.7, cols: 4, rows: 10, top: 0,   left: 0 },
-    '105x37': { name: '105 × 37 mm',    short: '105×37',    w: 105,  h: 37,   cols: 2, rows: 8,  top: 0.5, left: 0 },
+    '52x29':  { name: '52,5 × 29,7 mm', w: 52.5, h: 29.7, cols: 4, rows: 10, top: 0,   left: 0 },
+    '105x37': { name: '105 × 37 mm',    w: 105,  h: 37,   cols: 2, rows: 8,  top: 0.5, left: 0 },
   };
   const DEFAULT_FORMAT = '52x29';
   const countOf = f => FORMATS[f].cols * FORMATS[f].rows;
 
-  // Stockage dans le navigateur : { current: id, docs: [{ id, name, created, modified, pages }] }
-  const STORE_KEY = 'etiquettes-documents';
-  const KEY_V1 = 'etiquettes-apli-52x29';      // anciennes versions (un seul document), repris au démarrage
-  const KEY = 'etiquettes-apli-52x29-v2';
   const DEFAULT = { text: '', font: 'Arial', size: 11, bold: false, align: 'center', valign: 'middle' };
   const STYLE_KEYS = ['font', 'size', 'bold', 'align', 'valign'];
   const ALIGNS = ['left', 'center', 'right'];
@@ -440,12 +444,6 @@
     formatSel.appendChild(o);
   }
 
-  let store = loadStore();
-  let doc = store.docs.find(d => d.id === store.current);
-  let pages = doc.pages;
-  let sel = { p: 0, i: 0 };
-  let cells = [];   // cells[p][i] = { el, text }
-
   // ---------- Données ----------
   function emptyPage(format = DEFAULT_FORMAT) {
     return { format, labels: Array.from({ length: countOf(format) }, () => ({ ...DEFAULT })) };
@@ -462,217 +460,164 @@
       valign: c.valign in VALIGNS ? c.valign : DEFAULT.valign,
     };
   }
-  // Une page est { format, labels } ; une page ancienne (simple tableau) est au format 52,5 × 29,7
+  // Une planche est { format, labels } ; une planche ancienne (simple tableau) est au format 52,5 × 29,7
   function cleanPage(page) {
     const old = Array.isArray(page);
     const format = !old && page && page.format in FORMATS ? page.format : DEFAULT_FORMAT;
     const list = old ? page : (page && Array.isArray(page.labels) ? page.labels : []);
     return { format, labels: Array.from({ length: countOf(format) }, (_, i) => cleanLabel(list[i])) };
   }
-  // Accepte le format actuel, les exports précédents ({ pages } ou { labels }) et l'ancien stockage (tableau)
-  function parsePages(json) {
-    if (Array.isArray(json)) return [cleanPage(json)];
-    if (json && Array.isArray(json.pages) && json.pages.length) return json.pages.map(cleanPage);
-    if (json && Array.isArray(json.labels)) return [cleanPage(json.labels)];
-    throw new Error("ce n'est pas un fichier d'étiquettes.");
+  // Lit le format actuel ({ page }) et ceux des versions précédentes ({ pages }, { labels }, tableau).
+  // Renvoie { page, extraPages } ; extraPages = pages ignorées (une seule planche par fichier).
+  function parseDoc(json) {
+    if (json && json.page) return { page: cleanPage(json.page), extraPages: 0 };
+    if (json && Array.isArray(json.pages) && json.pages.length) return { page: cleanPage(json.pages[0]), extraPages: json.pages.length - 1 };
+    if (json && Array.isArray(json.labels)) return { page: cleanPage(json.labels), extraPages: 0 };
+    if (Array.isArray(json)) return { page: cleanPage(json), extraPages: 0 };
+    throw new Error("ce n'est pas un document d'étiquettes.");
   }
+  const docJSON = page => ({ app: 'etiquettes', version: 6, appVersion: APP_VERSION, page });
+  // « < » échappé : le texte ne peut pas fermer la balise script du fichier
+  const serializePage = page => JSON.stringify(docJSON(page), null, 1).replace(/</g, '\\u003c');
+  const serialize = () => serializePage(state.page);
+  const pageKey = page => JSON.stringify(cleanPage(page));   // pour comparer deux planches
 
-  // ---------- Documents (stockage du navigateur) ----------
-  // (fonctions déclarées, car utilisées par loadStore() plus haut)
-  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-  function makeDoc(name, docPages) {
-    const t = Date.now();
-    return { id: newId(), name, created: t, modified: t, pages: docPages || [emptyPage()] };
-  }
-  function loadStore() {
-    try {
-      const s = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (s && Array.isArray(s.docs) && s.docs.length) {
-        const docs = s.docs.map(d => {
-          let docPages;
-          try { docPages = parsePages(d); } catch (e) { docPages = [emptyPage()]; }
-          return {
-            id: String(d.id || newId()), name: String(d.name || 'Sans titre'),
-            created: Number(d.created) || Date.now(), modified: Number(d.modified) || Date.now(), pages: docPages,
-          };
-        });
-        return { current: docs.some(d => d.id === s.current) ? s.current : docs[0].id, docs };
-      }
-    } catch (e) {}
-    // Première ouverture, ou données d'une version précédente : un seul document
-    let old = null;
-    try {
-      const v2 = localStorage.getItem(KEY), v1 = localStorage.getItem(KEY_V1);
-      if (v2) old = parsePages(JSON.parse(v2));
-      else if (v1) old = parsePages(JSON.parse(v1));
-    } catch (e) {}
-    const d = makeDoc(old ? 'Mes étiquettes' : 'Sans titre', old);
-    return { current: d.id, docs: [d] };
-  }
-  function persist() {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(store));
-      localStorage.removeItem(KEY);
-      localStorage.removeItem(KEY_V1);
-    } catch (e) {
-      alert("Impossible d'enregistrer dans le navigateur (espace plein ?).\nUtilisez Fichier › Enregistrer une copie pour ne pas perdre votre travail.");
-    }
-  }
-  // Appelé après chaque modification du document ouvert
-  function save() {
-    doc.pages = pages;
-    doc.modified = Date.now();
-    persist();
-    renderDocs();
-  }
-  function uniqueName(base) {
-    base = base.trim() || 'Sans titre';
-    const names = new Set(store.docs.map(d => d.name));
-    if (!names.has(base)) return base;
-    let n = 2;
-    while (names.has(`${base} (${n})`)) n++;
-    return `${base} (${n})`;
-  }
-  const filled = page => page.labels.filter(c => c.text.trim()).length;
-  const label = (p, i) => pages[p].labels[i];
-  const fmtDate = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const fmtTime = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const docFilled = d => d.pages.reduce((n, page) => n + filled(page), 0);
+  let state;
+  try {
+    const raw = $('doc-data').textContent.trim();
+    state = raw && raw !== 'null' ? parseDoc(JSON.parse(raw)) : null;
+  } catch (e) { state = null; }
+  if (!state) state = { page: emptyPage() };
+
+  let sel = 0;
+  let cells = [];        // cells[i] = { el, text }
+  let dirty = false;     // modifications pas encore enregistrées dans un fichier
+  let copied = false;    // Firefox / Safari : dernier enregistrement = copie téléchargée
+  let fileHandle = null; // Chrome / Edge : fichier sur lequel « Enregistrer » écrit sans rien demander
+  // Fichier ouvert par double-clic (file://) : son nom et son chemin sont connus
+  const IS_FILE = location.protocol === 'file:';
+  const OWN_PATH = IS_FILE ? decodeURIComponent(location.pathname) : null;
+  const OWN_NAME = IS_FILE ? OWN_PATH.split('/').pop() : null;
+  // Nom du fichier de la planche (sans .html) ; null = nouvelle planche, jamais enregistrée
+  let fileName = IS_FILE ? OWN_NAME.replace(/\.html?$/i, '') || null : null;
+  let pendingName = null;   // nom choisi pour une nouvelle planche, avant son premier enregistrement
+  let base = pageKey(state.page);   // planche telle qu'elle est dans le fichier (pour les brouillons)
+  // Chrome / Edge savent écrire dans un fichier choisi ; Firefox / Safari téléchargent une copie
+  const CAN_WRITE = typeof window.showSaveFilePicker === 'function';
+  const IS_FIREFOX = /firefox/i.test(navigator.userAgent);
+
+  const label = i => state.page.labels[i];
+  const filledCount = () => state.page.labels.filter(c => c.text.trim()).length;
   const plural = (n, one, many) => n > 1 ? many : one;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
 
-  function openDoc(id) {
-    store.current = id;
-    doc = store.docs.find(d => d.id === id);
-    pages = doc.pages;
-    sel = { p: 0, i: 0 };
-    persist();
-    render();
-    renderDocs();
-    $('canvas').scrollTop = 0;
-    closeBackstage();
+  // Appelé après chaque modification
+  function changed() {
+    $('doc-data').textContent = serialize();
+    setDirty(true);
+    scheduleDraft();
   }
-  function addDoc(d) {
-    store.docs.push(d);
-    openDoc(d.id);
-  }
-  function deleteDoc(id) {
-    const d = store.docs.find(x => x.id === id);
-    if (!confirm(`Supprimer définitivement « ${d.name} » de ce navigateur ?\n\n` +
-        `Pour en garder une copie, ouvrez-le et utilisez d'abord Fichier › Enregistrer une copie.`)) return;
-    store.docs = store.docs.filter(x => x.id !== id);
-    if (!store.docs.length) store.docs.push(makeDoc('Sans titre'));
-    if (id === store.current) {
-      const next = [...store.docs].sort((a, b) => b.modified - a.modified)[0];
-      openDoc(next.id);
-      openBackstage('ouvrir');
+  function setDirty(v) {
+    dirty = v;
+    if (v) copied = false;
+    const s = $('savedStatus');
+    s.className = v ? 'dirty' : '';
+    if (CAN_WRITE) {
+      s.textContent = v ? '● Non enregistré' : '✓ Enregistré';
+      s.title = v ? 'Modifications pas encore enregistrées (Ctrl+S)' : 'Toutes les modifications sont enregistrées';
     } else {
-      persist(); renderDocs();
+      s.textContent = v ? '● Non téléchargé' : copied ? '✓ Téléchargé' : '✓ À jour';
+      s.title = v ? 'Modifications pas encore téléchargées dans un fichier (Ctrl+S)'
+        : copied ? 'La planche à jour a été téléchargée ; le fichier ouvert auparavant, lui, n\'a pas changé'
+        : 'Le fichier ouvert contient toutes les modifications';
     }
+    refreshName();
   }
-  function makeButton(text, onClick, className = '') {
-    const b = document.createElement('button');
-    b.textContent = text;
-    b.className = className;
-    b.addEventListener('click', onClick);
-    return b;
+  function refreshName() {
+    const n = $('docName');
+    n.querySelector('.nm').textContent = fileName ? fileName + '.html'
+      : pendingName ? `${pendingName}.html (${CAN_WRITE ? 'pas encore enregistrée' : 'pas encore téléchargée'})`
+      : `Nouvelle planche (${CAN_WRITE ? 'pas encore enregistrée' : 'pas encore téléchargée'})`;
+    n.classList.toggle('new', !fileName);
+    document.title = `${dirty ? '• ' : ''}${fileName || pendingName || 'Nouvelle planche'} — Étiquettes`;
   }
-  const DOC_ICON = '<svg class="doc-icon" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 15h6M9 18h4"/></svg>';
+  // Nom daté pour un nouveau fichier : planche-2026-12-23-14h05
+  function datedName() {
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    return `planche-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}h${z(d.getMinutes())}`;
+  }
+  const fmtDate = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-  // Liste « Mes documents », nom, titre et état d'enregistrement du document ouvert
-  function renderDocs() {
-    const list = $('docList');
-    list.innerHTML = '';
-    [...store.docs].sort((a, b) => b.modified - a.modified).forEach(d => {
-      const li = document.createElement('li');
-      li.className = d.id === doc.id ? 'current' : '';
-      li.innerHTML = DOC_ICON;
-      const main = document.createElement('div');
-      main.className = 'doc-main';
-      const name = document.createElement('div');
-      name.className = 'doc-name';
-      name.textContent = d.name;
-      name.title = d.name;
-      const meta = document.createElement('div');
-      meta.className = 'doc-meta';
-      const n = docFilled(d);
-      meta.textContent = `Modifié le ${fmtDate(d.modified)} · ${d.pages.length} ${plural(d.pages.length, 'page', 'pages')} · ${n} ${plural(n, 'étiquette remplie', 'étiquettes remplies')}`;
-      main.append(name, meta);
-      li.appendChild(main);
-      if (d.id === doc.id) {
-        const tag = document.createElement('span');
-        tag.className = 'doc-open-tag';
-        tag.textContent = 'Ouvert';
-        li.appendChild(tag);
-      } else {
-        li.appendChild(makeButton('Ouvrir', () => openDoc(d.id)));
-      }
-      li.appendChild(makeButton('Supprimer', () => deleteDoc(d.id), 'danger'));
-      list.appendChild(li);
+  // ---------- Barre d'information ----------
+  function showInfo(html, actions = []) {
+    $('infoText').innerHTML = html;
+    const box = $('infoActions');
+    box.innerHTML = '';
+    actions.forEach(a => {
+      const b = document.createElement('button');
+      b.textContent = a.label;
+      if (a.primary) b.className = 'primary';
+      b.addEventListener('click', () => { hideInfo(); a.run(); });
+      box.appendChild(b);
     });
-    $('savedStatus').textContent = `✓ Enregistré à ${fmtTime(doc.modified)}`;
-    const nameIn = $('docName');
-    if (document.activeElement !== nameIn) nameIn.value = doc.name;
-    nameIn.style.width = Math.max(8, nameIn.value.length + 2) + 'ch';
-    document.title = `${doc.name} — Étiquettes`;
-    $('exportLabel').textContent = `Enregistrer « ${doc.name} » dans un fichier…`;
+    $('infobar').hidden = false;
   }
+  const hideInfo = () => { $('infobar').hidden = true; };
+  $('infoClose').addEventListener('click', hideInfo);
 
-  // ---------- Planches ----------
+  // ---------- Planche ----------
   function render() {
+    const f = FORMATS[state.page.format];
     pagesEl.innerHTML = '';
-    cells = [];
-    pages.forEach((page, p) => {
-      const f = FORMATS[page.format];
-      const wrap = document.createElement('div');
-      wrap.className = 'page';
-      const title = document.createElement('div');
-      title.className = 'page-title';
-      const sheet = document.createElement('div');
-      sheet.className = 'sheet';
-      sheet.style.gridTemplateColumns = `repeat(${f.cols}, ${f.w}mm)`;
-      sheet.style.gridTemplateRows = `repeat(${f.rows}, ${f.h}mm)`;
-      sheet.style.padding = `${f.top}mm 0 0 ${f.left}mm`;
+    const wrap = document.createElement('div');
+    wrap.className = 'page';
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    sheet.style.gridTemplateColumns = `repeat(${f.cols}, ${f.w}mm)`;
+    sheet.style.gridTemplateRows = `repeat(${f.rows}, ${f.h}mm)`;
+    sheet.style.padding = `${f.top}mm 0 0 ${f.left}mm`;
 
-      const row = page.labels.map((c, i) => {
-        const el = document.createElement('div');
-        el.className = 'label';
-        const text = document.createElement('div');
-        text.className = 'text';
-        try { text.contentEditable = 'plaintext-only'; } catch (e) {}
-        if (text.contentEditable !== 'plaintext-only') text.contentEditable = 'true';
-        text.spellcheck = false;
-        text.textContent = c.text;
-        el.appendChild(text);
-        sheet.appendChild(el);
+    cells = state.page.labels.map((c, i) => {
+      const el = document.createElement('div');
+      el.className = 'label';
+      const text = document.createElement('div');
+      text.className = 'text';
+      try { text.contentEditable = 'plaintext-only'; } catch (e) {}
+      if (text.contentEditable !== 'plaintext-only') text.contentEditable = 'true';
+      text.spellcheck = false;
+      text.textContent = c.text;
+      el.appendChild(text);
+      sheet.appendChild(el);
 
-        el.addEventListener('mousedown', e => {
-          if (e.target === el) { e.preventDefault(); text.focus(); }
-        });
-        text.addEventListener('focus', () => select(p, i));
-        text.addEventListener('keydown', e => {
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setStyle('bold', !label(p, i).bold); }
-        });
-        text.addEventListener('input', () => {
-          label(p, i).text = text.innerText.replace(/\n$/, '');
-          check(p, i); updateStatus(); save();
-        });
-        return { el, text };
+      el.addEventListener('mousedown', e => {
+        if (e.target === el) { e.preventDefault(); text.focus(); }
       });
-
-      wrap.append(title, sheet);
-      pagesEl.appendChild(wrap);
-      cells.push(row);
-      page.labels.forEach((_, i) => applyStyle(p, i));
+      text.addEventListener('focus', () => select(i));
+      text.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setStyle('bold', !label(i).bold); }
+      });
+      text.addEventListener('input', () => {
+        label(i).text = text.innerText.replace(/\n$/, '');
+        check(i); updateStatus(); changed();
+      });
+      return { el, text };
     });
 
-    if (sel.p >= pages.length) sel = { p: pages.length - 1, i: 0 };
-    if (sel.i >= pages[sel.p].labels.length) sel.i = 0;
-    select(sel.p, sel.i);
+    wrap.appendChild(sheet);
+    pagesEl.appendChild(wrap);
+    cells.forEach((_, i) => applyStyle(i));
+    if (sel >= cells.length) sel = 0;
+    select(sel);
     checkAll();
   }
 
-  function applyStyle(p, i) {
-    const c = label(p, i), { el, text } = cells[p][i];
+  function applyStyle(i) {
+    const c = label(i), { el, text } = cells[i];
     text.style.fontFamily = `"${c.font}", sans-serif`;
     text.style.fontSize = c.size + 'pt';
     text.style.fontWeight = c.bold ? 'bold' : 'normal';
@@ -680,18 +625,17 @@
     el.style.alignItems = VALIGNS[c.valign];
   }
 
-  // ---------- Sélection et onglet Accueil ----------
-  function select(p, i) {
+  // ---------- Sélection et ruban ----------
+  function select(i) {
     document.querySelectorAll('.label.selected').forEach(el => el.classList.remove('selected'));
-    sel = { p, i };
-    cells[p][i].el.classList.add('selected');
+    sel = i;
+    cells[i].el.classList.add('selected');
     refreshStylePanel();
     updateStatus();
   }
   function refreshStylePanel() {
-    const { p, i } = sel, c = label(p, i), cols = FORMATS[pages[p].format].cols;
-    const row = Math.floor(i / cols) + 1, col = (i % cols) + 1;
-    $('target').textContent = `Étiquette ${i + 1} (ligne ${row}, col. ${col})`;
+    const c = label(sel), cols = FORMATS[state.page.format].cols;
+    $('target').textContent = `Étiquette ${sel + 1} (ligne ${Math.floor(sel / cols) + 1}, col. ${(sel % cols) + 1})`;
     fontSel.value = c.font;
     sizeIn.value = c.size;
     boldBtn.classList.toggle('on', c.bold);
@@ -699,9 +643,8 @@
     document.querySelectorAll('#valign button').forEach(b => b.classList.toggle('on', b.dataset.v === c.valign));
   }
   function setStyle(key, value) {
-    const { p, i } = sel;
-    label(p, i)[key] = value;
-    applyStyle(p, i); check(p, i); refreshStylePanel(); updateStatus(); save();
+    label(sel)[key] = value;
+    applyStyle(sel); check(sel); refreshStylePanel(); updateStatus(); changed();
   }
 
   fontSel.addEventListener('change', () => setStyle('font', fontSel.value));
@@ -710,226 +653,574 @@
     if (v >= 5 && v <= 72) setStyle('size', v);
   });
   $('sizeUp').addEventListener('click', () => {
-    const cur = label(sel.p, sel.i).size;
+    const cur = label(sel).size;
     setStyle('size', SIZE_STEPS.find(s => s > cur) || 72);
   });
   $('sizeDown').addEventListener('click', () => {
-    const cur = label(sel.p, sel.i).size;
+    const cur = label(sel).size;
     setStyle('size', [...SIZE_STEPS].reverse().find(s => s < cur) || 6);
   });
-  boldBtn.addEventListener('click', () => setStyle('bold', !label(sel.p, sel.i).bold));
+  boldBtn.addEventListener('click', () => setStyle('bold', !label(sel).bold));
   document.querySelectorAll('#align button').forEach(b => b.addEventListener('click', () => setStyle('align', b.dataset.v)));
   document.querySelectorAll('#valign button').forEach(b => b.addEventListener('click', () => setStyle('valign', b.dataset.v)));
 
-  function copyStyleTo(pageIndexes) {
-    const src = label(sel.p, sel.i);
-    pageIndexes.forEach(p => pages[p].labels.forEach((c, i) => {
+  $('applyAll').addEventListener('click', () => {
+    const src = label(sel);
+    state.page.labels.forEach((c, i) => {
       STYLE_KEYS.forEach(k => { c[k] = src[k]; });
-      applyStyle(p, i);
-    }));
-    checkAll(); save();
-  }
-  $('applyPage').addEventListener('click', () => copyStyleTo([sel.p]));
-  $('applyAll').addEventListener('click', () => copyStyleTo(pages.map((_, p) => p)));
+      applyStyle(i);
+    });
+    checkAll(); changed();
+  });
 
-  // ---------- Débordement et état ----------
-  function check(p, i) {
-    const { el, text } = cells[p][i];
+  // Changer le format garde les étiquettes dans l'ordre ; celles en trop sont supprimées (après confirmation)
+  formatSel.addEventListener('change', () => {
+    const page = state.page, format = formatSel.value, n = countOf(format);
+    const lost = page.labels.slice(n).filter(c => c.text.trim()).length;
+    if (lost && !confirm(`Ce format n'a que ${n} étiquettes : ${lost} étiquette(s) remplie(s) seront supprimées. Continuer ?`)) {
+      formatSel.value = page.format;
+      return;
+    }
+    page.format = format;
+    page.labels = Array.from({ length: n }, (_, i) => page.labels[i] || { ...DEFAULT });
+    render(); changed();
+  });
+  $('clearText').addEventListener('click', () => {
+    if (!filledCount() || !confirm('Effacer le texte de toutes les étiquettes ? (Le style est gardé.)')) return;
+    state.page.labels.forEach(c => { c.text = ''; });
+    render(); changed();
+  });
+
+  // ---------- Débordement et barre d'état ----------
+  function check(i) {
+    const { el, text } = cells[i];
     const cs = getComputedStyle(el);
     const avail = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const over = text.scrollHeight > avail + 0.5 || text.scrollWidth > text.clientWidth + 0.5;
     el.classList.toggle('overflow', over);
   }
   function checkAll() {
-    cells.forEach((row, p) => row.forEach((_, i) => check(p, i)));
+    cells.forEach((_, i) => check(i));
     updateStatus();
   }
-  function overflowByPage() {
-    return cells.map(row => row.filter(c => c.el.classList.contains('overflow')).length);
-  }
+  const overflowCount = () => cells.filter(c => c.el.classList.contains('overflow')).length;
 
-  // Met à jour : volet Navigation, titres des planches, onglet Mise en page, barre d'état, vue Imprimer
   function updateStatus() {
-    const counts = overflowByPage();
-    const total = counts.reduce((a, b) => a + b, 0);
-
-    const list = $('pageList');
-    list.innerHTML = '';
-    pages.forEach((page, p) => {
-      const f = FORMATS[page.format];
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.className = p === sel.p ? 'current' : '';
-      b.innerHTML = `<span class="pl-name">Page ${p + 1}</span>` +
-        `<span class="pl-info">${f.short} · ${filled(page)} / ${page.labels.length}` +
-        (counts[p] ? ` · <span class="bad">⚠ ${counts[p]}</span>` : '') + `</span>`;
-      b.title = `${f.name} · ${filled(page)} étiquette(s) remplie(s)` + (counts[p] ? `, ${counts[p]} qui débord(ent)` : '');
-      b.addEventListener('click', () => { select(p, sel.p === p ? sel.i : 0); scrollToPage(p); });
-      li.appendChild(b);
-      list.appendChild(li);
-    });
-
-    document.querySelectorAll('.page-title').forEach((t, p) => {
-      t.className = 'page-title' + (p === sel.p ? ' current' : '');
-      t.textContent = `Page ${p + 1} · ${FORMATS[pages[p].format].name}`;
-      if (counts[p]) {
-        const s = document.createElement('span');
-        s.className = 'bad';
-        s.textContent = `⚠ ${counts[p]} ${plural(counts[p], 'déborde', 'débordent')}`;
-        t.appendChild(s);
-      }
-    });
-
-    formatSel.value = pages[sel.p].format;
-    $('formatGroupLabel').textContent = `Format de la page ${sel.p + 1}`;
-    $('pagesGroupLabel').textContent = `Page ${sel.p + 1}`;
-    $('dupPage').title = `Dupliquer la page ${sel.p + 1}`;
-    $('delPage').title = `Supprimer la page ${sel.p + 1}`;
-    $('delPage').disabled = pages.length === 1;
-
-    $('statusPage').textContent = `Page ${sel.p + 1} sur ${pages.length}`;
-    $('statusFormat').textContent = FORMATS[pages[sel.p].format].name;
-    const sw = $('statusWarn'), w = $('warning');
-    if (total) {
-      const where = counts.map((c, p) => c ? p + 1 : 0).filter(Boolean);
+    const n = overflowCount(), f = FORMATS[state.page.format], filled = filledCount();
+    formatSel.value = state.page.format;
+    $('statusFormat').textContent = f.name;
+    $('statusFilled').textContent = `${filled} / ${cells.length} ${plural(filled, 'étiquette remplie', 'étiquettes remplies')}`;
+    const sw = $('statusWarn');
+    if (n) {
       sw.className = 'bad';
-      sw.textContent = `⚠ ${total} ${plural(total, 'étiquette déborde', 'étiquettes débordent')}`;
+      sw.textContent = `⚠ ${n} ${plural(n, 'étiquette déborde', 'étiquettes débordent')}`;
       sw.disabled = false;
-      w.className = 'bad';
-      w.textContent = `⚠ ${total} ${plural(total, 'étiquette déborde', 'étiquettes débordent')}` +
-        (pages.length > 1 ? ` (${plural(where.length, 'page', 'pages')} ${where.join(', ')})` : '') +
-        ` : le texte sera coupé.`;
     } else {
       sw.className = '';
       sw.textContent = '✓ Aucun débordement';
       sw.disabled = true;
-      w.className = 'ok';
-      w.textContent = `✓ Aucun texte ne déborde · ${pages.length} ${plural(pages.length, 'page', 'pages')} à imprimer`;
     }
   }
-  // Clic sur l'avertissement de la barre d'état : aller à la première étiquette qui déborde
-  $('statusWarn').addEventListener('click', () => {
-    for (let p = 0; p < cells.length; p++) {
-      const i = cells[p].findIndex(c => c.el.classList.contains('overflow'));
-      if (i >= 0) {
-        cells[p][i].el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        cells[p][i].text.focus();
-        select(p, i);
-        return;
+  function goToOverflow() {
+    const i = cells.findIndex(c => c.el.classList.contains('overflow'));
+    if (i < 0) return;
+    cells[i].el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    cells[i].text.focus();
+    select(i);
+  }
+  $('statusWarn').addEventListener('click', goToOverflow);
+
+  // ---------- Menus déroulants ----------
+  let openedMenu = null;
+  function toggleMenu(menu, anchor, build) {
+    const wasOpen = openedMenu === menu;
+    closeMenus();
+    if (wasOpen) return;
+    build(menu);
+    const r = anchor.getBoundingClientRect();
+    menu.style.top = (r.bottom + 2) + 'px';
+    menu.hidden = false;
+    // centré sous le bouton du nom, aligné à gauche sous les autres ; jamais hors de la fenêtre
+    let left = anchor.id === 'docName' ? r.left + r.width / 2 - menu.offsetWidth / 2 : r.left;
+    menu.style.left = Math.max(6, Math.min(left, innerWidth - menu.offsetWidth - 6)) + 'px';
+    anchor.classList.add('open');
+    openedMenu = menu;
+  }
+  function closeMenus() {
+    document.querySelectorAll('.menu').forEach(m => { m.hidden = true; });
+    document.querySelectorAll('.titlebar .open').forEach(b => b.classList.remove('open'));
+    openedMenu = null;
+  }
+  document.addEventListener('mousedown', e => {
+    if (openedMenu && !openedMenu.contains(e.target) && !e.target.closest('#openBtn, #docName')) closeMenus();
+  });
+  function menuItem(menu, html, run) {
+    const b = document.createElement('button');
+    b.innerHTML = html;
+    b.addEventListener('click', () => { closeMenus(); run(); });
+    menu.appendChild(b);
+  }
+  function menuNote(menu, html) {
+    const d = document.createElement('div');
+    d.className = 'note';
+    d.innerHTML = html;
+    menu.appendChild(d);
+  }
+  function menuHead(menu, text) {
+    const h = document.createElement('h4');
+    h.textContent = text;
+    menu.appendChild(h);
+  }
+
+  $('openBtn').addEventListener('click', async () => {
+    const recents = await listRecents();
+    toggleMenu($('openMenu'), $('openBtn'), menu => {
+      menu.innerHTML = '';
+      menuItem(menu, 'Ouvrir un fichier…<span class="k">Ctrl+O</span>', openFile);
+      if (CAN_WRITE) {
+        menuHead(menu, 'Récents');
+        if (!recents.length) menuNote(menu, 'Les fichiers ouverts ou enregistrés ici apparaîtront dans cette liste.');
+        recents.forEach(r => menuItem(menu,
+          `<span class="item-name">${esc(r.name)}</span><span class="k">${esc(fmtDate(r.time))}</span>`, () => openRecent(r)));
       }
-    }
+      const legacy = legacyDocs();
+      if (legacy.length) {
+        menuHead(menu, 'Anciens documents du navigateur');
+        legacy.forEach(d => menuItem(menu,
+          `<span class="item-name">${esc(d.name)}</span><span class="sub">${esc(d.meta)}</span>`, () => openLegacy(d)));
+        menuNote(menu, 'Créés avec une version précédente : ouvrez-en un, puis enregistrez-le dans un fichier.');
+      }
+    });
   });
 
-  // ---------- Pages (onglet Mise en page) ----------
-  function scrollToPage(p) {
-    pagesEl.children[p]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  function openNameMenu() {
+    toggleMenu($('nameMenu'), $('docName'), menu => {
+      menu.innerHTML = '';
+      // Champ « Nom du fichier »
+      const form = document.createElement('form');
+      form.innerHTML = '<label for="nameInput">Nom du fichier</label><div class="row">' +
+        '<input id="nameInput" type="text" maxlength="80" spellcheck="false" autocomplete="off"><span class="ext">.html</span>' +
+        '<button type="submit"></button></div>';
+      const input = form.querySelector('input'), ok = form.querySelector('button');
+      input.value = fileName || pendingName || '';
+      input.placeholder = datedName();
+      ok.textContent = fileName ? 'Renommer' : CAN_WRITE ? 'Enregistrer…' : 'Télécharger';
+      form.addEventListener('submit', e => { e.preventDefault(); closeMenus(); renameDoc(input.value); });
+      menu.appendChild(form);
+
+      // Où est le fichier
+      if (fileHandle) menuNote(menu, `Enregistré dans le fichier <b>${esc(fileHandle.name)}</b>` +
+        (IS_FILE && fileHandle.name === OWN_NAME ? ` :<br><code>${esc(OWN_PATH)}</code>` : '.'));
+      else if (IS_FILE && fileName + '.html' === OWN_NAME && !copied) menuNote(menu, `Fichier ouvert :<br><code>${esc(OWN_PATH)}</code>`);
+      else if (IS_FILE) menuNote(menu, `Fichier ouvert au départ :<br><code>${esc(OWN_PATH)}</code><br>` +
+        (copied ? `La planche à jour a été téléchargée sous le nom <b>${esc(fileName)}.html</b> ; le fichier ci-dessus n'a pas changé.`
+                : `Le prochain téléchargement s'appellera <b>${esc(fileName)}.html</b>.`));
+      else if (fileName && !CAN_WRITE) menuNote(menu, copied
+        ? `Téléchargé sous le nom <b>${esc(fileName)}.html</b> (dossier Téléchargements, en général).`
+        : `Le prochain téléchargement s'appellera <b>${esc(fileName)}.html</b>.`);
+      else menuNote(menu, CAN_WRITE ? 'Cette planche n\'est pas encore enregistrée dans un fichier.'
+                                    : 'Cette planche n\'est pas encore téléchargée dans un fichier.');
+
+      if (CAN_WRITE) menuItem(menu, (fileName ? 'Enregistrer sous…' : 'Enregistrer…') + '<span class="k">Ctrl+Maj+S</span>', () => saveDoc(true));
+      else menuItem(menu, 'Télécharger<span class="k">Ctrl+S</span>', () => saveDoc(false));
+      setTimeout(() => { input.focus(); input.select(); }, 0);
+    });
   }
-  function addPage() {
-    pages.push(emptyPage(pages[sel.p].format));   // même format que la page sélectionnée
-    sel = { p: pages.length - 1, i: 0 };
-    render(); save(); scrollToPage(sel.p);
-  }
-  $('addPage').addEventListener('click', addPage);
-  $('addPageNav').addEventListener('click', addPage);
-  $('dupPage').addEventListener('click', () => {
-    const p = sel.p;
-    pages.splice(p + 1, 0, { format: pages[p].format, labels: pages[p].labels.map(c => ({ ...c })) });
-    sel = { p: p + 1, i: sel.i };
-    render(); save(); scrollToPage(p + 1);
-  });
-  $('delPage').addEventListener('click', () => {
-    const p = sel.p;
-    if (pages.length === 1) return;
-    if (filled(pages[p]) && !confirm(`Supprimer la page ${p + 1} et son contenu ?`)) return;
-    pages.splice(p, 1);
-    sel = { p: Math.min(p, pages.length - 1), i: 0 };
-    render(); save(); scrollToPage(sel.p);
-  });
-  // Changer le format garde les étiquettes dans l'ordre ; celles en trop sont supprimées (après confirmation)
-  formatSel.addEventListener('change', () => {
-    const p = sel.p, page = pages[p], format = formatSel.value, n = countOf(format);
-    const lost = page.labels.slice(n).filter(c => c.text.trim()).length;
-    if (lost && !confirm(`Ce format n'a que ${n} étiquettes par page : ` +
-        `${lost} étiquette(s) remplie(s) de la page ${p + 1} seront supprimées. Continuer ?`)) {
-      formatSel.value = page.format;
+  $('docName').addEventListener('click', openNameMenu);
+
+  // Nom de fichier valable : sans .html, sans caractères interdits par Windows ou macOS
+  const cleanName = v => v.trim().replace(/\.html?$/i, '').replace(/[\/\\:*?"<>|\u0000-\u001f]+/g, '-').replace(/^\.+/, '').trim().slice(0, 80);
+
+  // Choisir ou changer le nom du fichier
+  async function renameDoc(raw) {
+    const n = cleanName(raw);
+    if (!n || n === (fileName || pendingName)) return;
+    // Nouvelle planche : le nom servira au premier enregistrement
+    if (!fileName) { pendingName = n; refreshName(); saveDoc(false); return; }
+    // Firefox / Safari : le prochain téléchargement portera ce nom
+    if (!CAN_WRITE) {
+      fileName = n; copied = false; setDirty(true);
+      showInfo(`Nouveau nom : <b>${esc(n)}.html</b>. Téléchargez la planche pour créer ce fichier.`, [
+        { label: 'Télécharger', primary: true, run: () => saveDoc(false) },
+      ]);
       return;
     }
-    page.format = format;
-    page.labels = Array.from({ length: n }, (_, i) => page.labels[i] || { ...DEFAULT });
-    sel = { p, i: Math.min(sel.i, n - 1) };
-    render(); save();
-  });
-
-  // ---------- Onglets du ruban ----------
-  document.querySelectorAll('.tab[data-tab]').forEach(t => t.addEventListener('click', () => {
-    document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x === t));
-    document.querySelectorAll('.ribbon-panel').forEach(x => x.classList.toggle('active', x.dataset.panel === t.dataset.tab));
-  }));
-
-  // ---------- Menu Fichier ----------
-  function openBackstage(view = 'ouvrir') {
-    $('backstage').classList.add('open');
-    document.querySelectorAll('.bs-nav [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-    document.querySelectorAll('.bs-view').forEach(v => v.classList.toggle('active', v.dataset.view === view));
+    // Chrome / Edge : renomme le fichier sur le disque si le navigateur le permet
+    if (fileHandle && typeof fileHandle.move === 'function') {
+      const oldKeys = draftKeys();
+      try {
+        if (await withPermission(fileHandle, true)) {
+          await fileHandle.move(n + '.html');
+          fileName = n;
+          clearDrafts(oldKeys);
+          if (dirty) scheduleDraft();
+          refreshName();
+          rememberRecent(fileHandle);
+          showInfo(`Fichier renommé en <b>${esc(n)}.html</b>.`);
+          return;
+        }
+      } catch (e) {
+        if (e.name === 'NoModificationAllowedError' || e.name === 'InvalidModificationError') {
+          alert(`Impossible de renommer : un fichier « ${n}.html » existe peut-être déjà dans ce dossier.`);
+          return;
+        }
+      }
+    }
+    // Sinon : enregistrer sous le nouveau nom (l'ancien fichier reste)
+    saveDoc(true, n);
   }
-  function closeBackstage() { $('backstage').classList.remove('open'); }
-  $('fileTab').addEventListener('click', () => openBackstage('ouvrir'));
-  $('bsBack').addEventListener('click', closeBackstage);
-  document.querySelectorAll('.bs-nav [data-view]').forEach(b => b.addEventListener('click', () => openBackstage(b.dataset.view)));
 
-  // Nom du document (barre de titre)
-  $('docName').addEventListener('input', () => {
-    doc.name = $('docName').value.trim() || 'Sans titre';
-    save();
+  // ---------- Fichiers récents (Chrome / Edge) : poignées de fichier gardées par le navigateur ----------
+  // Une « poignée » permet de relire et réécrire un fichier choisi, après une simple autorisation.
+  const db = (() => {
+    let p = null;
+    const open = () => p || (p = new Promise((res, rej) => {
+      const r = indexedDB.open('etiquettes', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('recents', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }));
+    const run = async (mode, fn) => {
+      const d = await open();
+      return new Promise((res, rej) => {
+        const t = d.transaction('recents', mode), req = fn(t.objectStore('recents'));
+        t.oncomplete = () => res(req.result);
+        t.onerror = () => rej(t.error);
+      });
+    };
+    return {
+      all: () => run('readonly', s => s.getAll()),
+      put: v => run('readwrite', s => s.put(v)),
+      del: id => run('readwrite', s => s.delete(id)),
+    };
+  })();
+  async function listRecents() {
+    if (!CAN_WRITE) return [];
+    try { return (await db.all()).sort((a, b) => b.time - a.time); } catch (e) { return []; }
+  }
+  async function rememberRecent(handle) {
+    try {
+      const all = await listRecents();
+      let same = null;
+      for (const r of all) if (await r.handle.isSameEntry(handle)) { same = r; break; }
+      await db.put({ id: same ? same.id : Date.now() + '-' + Math.random().toString(36).slice(2), name: handle.name, handle, time: Date.now() });
+      const extra = (await listRecents()).slice(8);
+      for (const r of extra) await db.del(r.id);
+    } catch (e) {}
+  }
+  async function withPermission(handle, ask) {
+    const opts = { mode: 'readwrite' };
+    let p = await handle.queryPermission(opts);
+    if (p !== 'granted' && ask) p = await handle.requestPermission(opts);
+    return p === 'granted';
+  }
+  async function openRecent(r) {
+    if (!confirmDiscard()) return;
+    try {
+      if (!(await withPermission(r.handle, true))) return;
+      await openFromFile(await r.handle.getFile(), r.handle);
+    } catch (e) {
+      if (e.name === 'NotFoundError') {
+        await db.del(r.id);
+        alert(`Le fichier « ${r.name} » n'existe plus (déplacé, renommé ou supprimé). Il est retiré de la liste.`);
+      } else alert("Impossible d'ouvrir ce fichier : " + e.message);
+    }
+  }
+  // Fichier ouvert par double-clic : cherche dans les récents un fichier de même nom et de même contenu.
+  // C'est très probablement ce fichier-ci : « Enregistrer » peut alors l'écrire directement.
+  async function findOwnHandle(ask) {
+    if (!IS_FILE || !CAN_WRITE) return null;
+    for (const r of (await listRecents()).filter(r => r.name === OWN_NAME)) {
+      try {
+        if (!(await withPermission(r.handle, ask))) continue;
+        const d = await readDocFile(await r.handle.getFile());
+        if (pageKey(d.page) === base) return r.handle;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  // ---------- Brouillons : modifications non enregistrées, proposées à la réouverture ----------
+  // Gardés dans le navigateur, par fichier ; effacés à l'enregistrement.
+  const DRAFT = 'etiquettes-brouillon:';
+  const draftKeys = () => fileHandle ? ['fichier:' + fileHandle.name]
+    : IS_FILE ? ['chemin:' + OWN_PATH] : fileName ? ['fichier:' + fileName + '.html'] : ['nouvelle'];
+  let draftTimer = null;
+  function scheduleDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      if (dirty) store.set(DRAFT + draftKeys()[0], { base, page: state.page, time: Date.now() });
+    }, 400);
+  }
+  function clearDrafts(keys = draftKeys()) {
+    clearTimeout(draftTimer);
+    keys.forEach(k => store.del(DRAFT + k));
+  }
+  // Propose le brouillon fait à partir de cette même version du fichier
+  function offerDraft(keys) {
+    for (const k of keys) {
+      const d = store.get(DRAFT + k);
+      if (!d || !d.page) continue;
+      if (d.base !== base || pageKey(d.page) === base) { store.del(DRAFT + k); continue; }
+      showInfo(`Des modifications non enregistrées du <b>${esc(fmtDate(d.time))}</b> ont été retrouvées pour cette planche.`, [
+        { label: 'Récupérer', primary: true, run: () => {
+          state.page = cleanPage(d.page); render(); changed();
+          if (k !== draftKeys()[0]) store.del(DRAFT + k);
+        } },
+        { label: 'Ignorer', run: () => store.del(DRAFT + k) },
+      ]);
+      return;
+    }
+  }
+
+  // ---------- Nouveau / Ouvrir ----------
+  const confirmDiscard = () => {
+    if (!dirty) return true;
+    if (!confirm('La planche affichée a des modifications non enregistrées. Les abandonner ?')) return false;
+    clearDrafts();
+    return true;
+  };
+
+  // Remplace la planche affichée
+  function loadDoc(d, { handle = null, saved = true, name = null } = {}) {
+    state = { page: d.page };
+    fileHandle = handle;
+    fileName = name;
+    copied = false;
+    base = pageKey(d.page);
+    sel = 0;
+    $('doc-data').textContent = serialize();
+    render();
+    setDirty(!saved);
+    hideInfo();
+    $('canvas').scrollTop = 0;
+    if (d.extraPages) alert(`Ce document avait ${d.extraPages + 1} pages : seule la première a été ouverte (une planche par fichier).`);
+    if (saved) offerDraft(draftKeys());
+  }
+
+  // Nouveau : une planche vide dans une nouvelle fenêtre, comme une application de bureau
+  function newDoc() {
+    if (!fileName && !dirty && !filledCount()) return;   // déjà une planche vide
+    const d = new DOMParser().parseFromString(TEMPLATE_HTML, 'text/html');
+    d.getElementById('doc-data').textContent = serializePage(emptyPage(state.page.format));
+    d.getElementById('pages').innerHTML = '';
+    const url = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + d.documentElement.outerHTML], { type: 'text/html' }));
+    const w = window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (!w && confirmDiscard()) loadDoc({ page: emptyPage(state.page.format) }, { saved: true });   // fenêtre bloquée
+  }
+  $('newBtn').addEventListener('click', newDoc);
+
+  async function readDocFile(file) {
+    const text = await file.text();
+    if (/^\s*[\[{]/.test(text)) return parseDoc(JSON.parse(text));
+    const data = new DOMParser().parseFromString(text, 'text/html').getElementById('doc-data');
+    if (!data) throw new Error("ce fichier n'est pas une planche d'étiquettes.");
+    const json = JSON.parse(data.textContent);
+    return json ? parseDoc(json) : { page: emptyPage(), extraPages: 0 };
+  }
+  async function openFromFile(file, handle) {
+    let d;
+    try { d = await readDocFile(file); }
+    catch (e) { alert('Impossible de lire ce fichier : ' + e.message); return; }
+    const isHtml = /\.html?$/i.test(file.name);
+    loadDoc(d, { handle: isHtml ? handle : null, saved: isHtml, name: isHtml ? file.name.replace(/\.html?$/i, '') : null });
+    if (isHtml && handle) rememberRecent(handle);
+  }
+  async function openFile() {
+    if (!confirmDiscard()) return;
+    if (window.showOpenFilePicker) {
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [{ description: 'Planche d\'étiquettes', accept: { 'text/html': ['.html', '.htm'], 'application/json': ['.json'] } }],
+        });
+        await openFromFile(await handle.getFile(), handle);
+      } catch (e) {
+        if (e.name !== 'AbortError') alert("Impossible d'ouvrir ce fichier : " + e.message);
+      }
+    } else {
+      $('openInput').click();
+    }
+  }
+  $('openInput').addEventListener('change', async () => {
+    const file = $('openInput').files[0];
+    $('openInput').value = '';
+    if (file) await openFromFile(file, null);
   });
-  $('docName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-  $('docName').addEventListener('blur', () => { $('docName').value = doc.name; renderDocs(); });
 
-  const newDocument = () => addDoc(makeDoc(uniqueName('Nouveau document')));
-  $('newDoc').addEventListener('click', newDocument);
-  $('qatNew').addEventListener('click', newDocument);
+  // Documents laissés dans le navigateur par les versions 1.x (avant l'enregistrement en fichier)
+  function legacyDocs() {
+    const out = [];
+    try {
+      const s = store.get('etiquettes-documents');
+      if (s && Array.isArray(s.docs)) s.docs.forEach(d => (d.pages || []).forEach((p, k) => out.push({
+        name: (d.name || 'Sans titre') + (d.pages.length > 1 ? ` — page ${k + 1}` : ''), modified: d.modified, page: p,
+      })));
+      const v2 = store.get('etiquettes-apli-52x29-v2');
+      if (v2 && Array.isArray(v2.pages)) v2.pages.forEach((p, k) => out.push({ name: `Mes étiquettes — page ${k + 1}`, page: p }));
+    } catch (e) {}
+    return out.map(d => {
+      const page = cleanPage(d.page), n = page.labels.filter(c => c.text.trim()).length;
+      return { ...d, page, n, meta: `${n} ${plural(n, 'étiquette', 'étiquettes')}` + (d.modified ? ` · ${new Date(d.modified).toLocaleDateString('fr-FR')}` : '') };
+    }).filter(d => d.n);
+  }
+  function openLegacy(d) {
+    if (!confirmDiscard()) return;
+    loadDoc({ page: d.page, extraPages: 0 }, { saved: false });
+  }
 
-  // Enregistrer une copie dans un fichier
-  $('export').addEventListener('click', () => {
-    const payload = { format: KEY_V1, version: 5, appVersion: APP_VERSION, name: doc.name, pages };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  // ---------- Enregistrer : écrit un fichier .html = application + planche ----------
+  // La planche est aussi écrite telle qu'affichée : l'aperçu du Finder (barre d'espace) montre les étiquettes.
+  function buildFile() {
+    const d = new DOMParser().parseFromString(TEMPLATE_HTML, 'text/html');
+    d.getElementById('doc-data').textContent = serialize();
+    const snap = pagesEl.cloneNode(true);
+    snap.querySelectorAll('[contenteditable]').forEach(e => { e.removeAttribute('contenteditable'); e.removeAttribute('spellcheck'); });
+    snap.querySelectorAll('.label').forEach(e => e.classList.remove('selected', 'overflow'));
+    d.getElementById('pages').innerHTML = snap.innerHTML;
+    d.title = `${fileName || 'Planche'} — Étiquettes`;
+    return '<!DOCTYPE html>\n' + d.documentElement.outerHTML;
+  }
+  async function writeTo(handle) {
+    const w = await handle.createWritable();
+    await w.write(buildFile());
+    await w.close();
+  }
+  // Petite boîte « choisissez le même fichier » : renvoie true si l'on continue
+  function askSameFile() {
+    $('saveDlgName').textContent = OWN_NAME;
+    const dlg = $('saveDlg');
+    return new Promise(res => {
+      const done = v => { dlg.close(); $('saveDlgGo').onclick = $('saveDlgCancel').onclick = null; res(v); };
+      $('saveDlgGo').onclick = () => done(true);
+      $('saveDlgCancel').onclick = () => done(false);
+      dlg.oncancel = () => done(false);
+      dlg.showModal();
+    });
+  }
+
+  let saving = false;
+  async function saveDoc(asNew, name = null) {
+    if (saving) return;
+    if (asNew && !CAN_WRITE && !name) { openNameMenu(); return; }   // Firefox / Safari : « sous un autre nom » = changer le nom
+    saving = true;
+    closeMenus();
+    try { await (CAN_WRITE ? saveWithHandle(asNew, name) : saveCopy(asNew)); }
+    finally { saving = false; }
+  }
+
+  // Chrome / Edge : vrai fichier sur le disque, mis à jour à chaque « Enregistrer »
+  async function saveWithHandle(asNew, name) {
+    const oldKeys = draftKeys();
+    let firstSave = false;
+    try {
+      if (!fileHandle && !asNew && IS_FILE) fileHandle = await findOwnHandle(true);
+      if (!fileHandle || asNew) {
+        if (!asNew && IS_FILE && !(await askSameFile())) return;
+        const opts = {
+          suggestedName: (name || fileName || pendingName || datedName()) + '.html',
+          types: [{ description: 'Planche d\'étiquettes', accept: { 'text/html': ['.html'] } }],
+        };
+        const near = fileHandle || (await listRecents())[0];   // ouvre la fenêtre dans le dossier de ce fichier
+        if (near) opts.startIn = near.handle || near;
+        let h;
+        try { h = await window.showSaveFilePicker(opts); }
+        catch (e) { if (e.name !== 'TypeError' || !opts.startIn) throw e; delete opts.startIn; h = await window.showSaveFilePicker(opts); }
+        fileHandle = h;
+        firstSave = true;
+      }
+      fileName = fileHandle.name.replace(/\.html?$/i, '');
+      pendingName = null;
+      $('doc-data').textContent = serialize();
+      await writeTo(fileHandle);
+    } catch (e) {
+      if (e.name === 'AbortError') return;          // fenêtre fermée sans choisir
+      alert("L'enregistrement a échoué : " + e.message);
+      return;
+    }
+    clearDrafts([...oldKeys, ...draftKeys()]);
+    base = pageKey(state.page);
+    copied = false;
+    setDirty(false);
+    rememberRecent(fileHandle);
+    if (firstSave && !IS_FILE) showInfo(`Planche enregistrée dans <b>${esc(fileHandle.name)}</b>. ` +
+      `Pour la reprendre : <b>Ouvrir › Récents</b> ici, ou double-clic sur le fichier.`);
+    else if (firstSave && fileHandle.name !== OWN_NAME) showInfo(`Planche enregistrée dans un autre fichier : <b>${esc(fileHandle.name)}</b>.`);
+  }
+
+  // Firefox / Safari : le navigateur télécharge une copie (dans Téléchargements, ou là où l'on choisit)
+  function saveCopy(asNew) {
+    const oldKeys = draftKeys();
+    const target = fileName || pendingName || datedName();
+    fileName = target;
+    pendingName = null;
+    $('doc-data').textContent = serialize();
+    const blob = new Blob([buildFile()], { type: 'text/html' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = (doc.name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'etiquettes') + '.json';
+    a.download = target + '.html';
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  });
+    clearDrafts(oldKeys);
+    base = pageKey(state.page);
+    copied = true;
+    setDirty(false);
 
-  // Ouvrir un fichier : il devient un nouveau document, rien n'est remplacé
-  const importFile = $('importFile');
-  $('import').addEventListener('click', () => importFile.click());
-  importFile.addEventListener('change', async () => {
-    const file = importFile.files[0];
-    importFile.value = '';
-    if (!file) return;
-    let json, imported;
-    try {
-      json = JSON.parse(await file.text());
-      imported = parsePages(json);
-    } catch (e) {
-      alert('Impossible de lire ce fichier : ' + e.message);
-      return;
-    }
-    const name = (json && typeof json.name === 'string' && json.name.trim()) || file.name.replace(/\.json$/i, '');
-    addDoc(makeDoc(uniqueName(name), imported));
-  });
+    const f = `<b>${esc(target)}.html</b>`;
+    const tipOff = store.get('etiquettes-astuce-firefox-masquee') === 1;
+    const msg = IS_FILE
+      ? `Planche téléchargée : ${f}, en général dans Téléchargements. <b>Le fichier ouvert au départ n'a pas changé</b> : la prochaine fois, ouvrez celui qui vient d'être téléchargé.`
+      : `Planche téléchargée : ${f}, en général dans Téléchargements. Pour la reprendre plus tard, double-cliquez sur ce fichier.`;
+    if (IS_FIREFOX && !tipOff) showInfo(msg + ` Astuce : Firefox peut aussi vous laisser choisir le dossier et remplacer le fichier (voir l'aide).`, [
+      { label: 'Voir l\'aide', run: () => toggleHelp(true) },
+      { label: 'Ne plus afficher l\'astuce', run: () => store.set('etiquettes-astuce-firefox-masquee', 1) },
+    ]);
+    else showInfo(msg);
+  }
+  $('saveBtn').addEventListener('click', () => saveDoc(false));
+  if (!CAN_WRITE) {
+    const b = $('saveBtn');
+    b.querySelector('.lbl').textContent = 'Télécharger';
+    b.title = 'Télécharger la planche à jour dans un fichier (Ctrl+S)';
+    b.querySelector('.ic-save').setAttribute('hidden', '');   // une icône SVG n'a pas la propriété .hidden
+    b.querySelector('.ic-dl').removeAttribute('hidden');
+  }
 
   // ---------- Impression ----------
+  const PRINT_TIP = 'etiquettes-conseils-impression-masques';
   function doPrint() {
-    const n = overflowByPage().reduce((a, b) => a + b, 0);
-    if (n && !confirm(`${n} étiquette(s) débordent : le texte sera coupé à l'impression.\nImprimer quand même ?`)) return;
-    closeBackstage();
-    window.print();
+    closeMenus();
+    const n = overflowCount();
+    if (!n && store.get(PRINT_TIP) === 1) { window.print(); return; }
+    const w = $('printWarn');
+    w.className = n ? 'bad' : 'ok';
+    w.textContent = n ? `⚠ ${n} ${plural(n, 'étiquette déborde', 'étiquettes débordent')} : le texte sera coupé à l'impression.`
+      : '✓ Aucun texte ne déborde.';
+    $('printSkip').checked = store.get(PRINT_TIP) === 1;
+    $('printDlg').showModal();
   }
-  $('print').addEventListener('click', doPrint);
-  $('qatPrint').addEventListener('click', doPrint);
+  $('printCancel').addEventListener('click', () => { $('printDlg').close(); if (overflowCount()) goToOverflow(); });
+  $('printGo').addEventListener('click', () => {
+    if ($('printSkip').checked) store.set(PRINT_TIP, 1); else store.del(PRINT_TIP);
+    $('printDlg').close();
+    setTimeout(() => window.print(), 50);   // laisse la boîte se fermer avant l'impression
+  });
+  $('printBtn').addEventListener('click', doPrint);
+
+  // ---------- Aide ----------
+  document.querySelectorAll('[data-browser]').forEach(e => {
+    const b = e.dataset.browser;
+    e.hidden = b === 'write' ? !CAN_WRITE : b === 'download' ? CAN_WRITE : b === 'firefox' ? !IS_FIREFOX : false;
+  });
+  function toggleHelp(show = $('help').hidden) {
+    $('help').hidden = !show;
+    $('helpBtn').classList.toggle('on', show);
+    checkAll();
+  }
+  $('helpBtn').addEventListener('click', () => toggleHelp());
+  $('helpClose').addEventListener('click', () => toggleHelp(false));
 
   // ---------- Zoom ----------
   function setZoom(v) {
@@ -942,15 +1233,30 @@
   $('zoomIn').addEventListener('click', () => setZoom(Number($('zoom').value) + 10));
   $('zoomOut').addEventListener('click', () => setZoom(Number($('zoom').value) - 10));
 
-  // ---------- Raccourcis clavier ----------
+  // ---------- Raccourcis clavier et fermeture ----------
   document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); doPrint(); }
-    else if (e.key === 'Escape' && $('backstage').classList.contains('open')) closeBackstage();
+    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (mod && k === 's') { e.preventDefault(); if (!e.repeat) saveDoc(e.shiftKey); }
+    else if (mod && k === 'o') { e.preventDefault(); closeMenus(); openFile(); }
+    else if (mod && k === 'p') { e.preventDefault(); doPrint(); }
+    else if (e.key === 'Escape') {
+      if (openedMenu) closeMenus();
+      else if (!$('help').hidden && !document.querySelector('dialog[open]')) toggleHelp(false);
+    }
+  });
+  window.addEventListener('beforeunload', e => {
+    if (dirty) {
+      store.set(DRAFT + draftKeys()[0], { base, page: state.page, time: Date.now() });
+      e.preventDefault(); e.returnValue = '';
+    }
   });
 
+  // ---------- Démarrage ----------
+  $('doc-data').textContent = serialize();
   render();
-  renderDocs();
-  persist();
+  setDirty(false);
+  offerDraft(IS_FILE ? ['chemin:' + OWN_PATH, 'fichier:' + OWN_NAME] : ['nouvelle']);
+  findOwnHandle(false).then(h => { if (h && !fileHandle) fileHandle = h; });
   if (document.fonts) document.fonts.ready.then(checkAll);
 </script>
 </body>
