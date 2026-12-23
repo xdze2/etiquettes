@@ -312,7 +312,8 @@
 
   <aside class="help" id="help" hidden>
     <div class="help-head"><h2>Comment ça marche ?</h2><button id="helpClose" title="Fermer l'aide (Échap)">×</button></div>
-    <p><b>Une planche = un fichier sur votre ordinateur.</b> Le fichier (.html) contient l'application et vos étiquettes :
+    <p><b>Une planche = un fichier sur votre ordinateur</b>, par exemple <b>cuisine.etiquettes.html</b>.
+       Il contient l'application et vos étiquettes :
        <b>double-cliquez dessus</b> pour le rouvrir, le modifier et l'imprimer. Rien n'est envoyé sur Internet.</p>
 
     <h3>Écrire</h3>
@@ -416,7 +417,7 @@
   document.documentElement.classList.remove('nojs');
 
   // Version de l'application (affichée dans la barre de titre)
-  const APP_VERSION = '3.1';
+  const APP_VERSION = '3.2';
 
   // Formats de planches A4, en mm. top / left = marge avant la première étiquette.
   const FORMATS = {
@@ -498,8 +499,15 @@
   const IS_FILE = location.protocol === 'file:';
   const OWN_PATH = IS_FILE ? decodeURIComponent(location.pathname) : null;
   const OWN_NAME = IS_FILE ? OWN_PATH.split('/').pop() : null;
-  // Nom du fichier de la planche (sans .html) ; null = nouvelle planche, jamais enregistrée
-  let fileName = IS_FILE ? OWN_NAME.replace(/\.html?$/i, '') || null : null;
+  // Extension des fichiers de planche : « cuisine.etiquettes.html » se reconnaît parmi les autres .html.
+  // Les fichiers en simple .html (versions précédentes) s'ouvrent toujours et gardent leur nom.
+  const EXT = '.etiquettes.html';
+  const baseOf = n => n.replace(/(\.etiquettes)?\.html?$/i, '');
+  const extOf = n => n.slice(baseOf(n).length) || EXT;
+  // Nom du fichier de la planche (sans extension) ; null = nouvelle planche, jamais enregistrée
+  let fileName = IS_FILE ? baseOf(OWN_NAME) || null : null;
+  let fileExt = IS_FILE ? extOf(OWN_NAME) : EXT;   // extension du fichier actuel
+  const fullName = (n = fileName) => n + (n === fileName ? fileExt : EXT);
   let pendingName = null;   // nom choisi pour une nouvelle planche, avant son premier enregistrement
   let base = pageKey(state.page);   // planche telle qu'elle est dans le fichier (pour les brouillons)
   // Chrome / Edge savent écrire dans un fichier choisi ; Firefox / Safari téléchargent une copie
@@ -540,8 +548,8 @@
   }
   function refreshName() {
     const n = $('docName');
-    n.querySelector('.nm').textContent = fileName ? fileName + '.html'
-      : pendingName ? `${pendingName}.html (${CAN_WRITE ? 'pas encore enregistrée' : 'pas encore téléchargée'})`
+    n.querySelector('.nm').textContent = fileName ? fullName()
+      : pendingName ? `${pendingName}${EXT} (${CAN_WRITE ? 'pas encore enregistrée' : 'pas encore téléchargée'})`
       : `Nouvelle planche (${CAN_WRITE ? 'pas encore enregistrée' : 'pas encore téléchargée'})`;
     n.classList.toggle('new', !fileName);
     document.title = `${dirty ? '• ' : ''}${fileName || pendingName || 'Nouvelle planche'} — Étiquettes`;
@@ -799,7 +807,7 @@
       // Champ « Nom du fichier »
       const form = document.createElement('form');
       form.innerHTML = '<label for="nameInput">Nom du fichier</label><div class="row">' +
-        '<input id="nameInput" type="text" maxlength="80" spellcheck="false" autocomplete="off"><span class="ext">.html</span>' +
+        '<input id="nameInput" type="text" maxlength="80" spellcheck="false" autocomplete="off"><span class="ext">' + EXT + '</span>' +
         '<button type="submit"></button></div>';
       const input = form.querySelector('input'), ok = form.querySelector('button');
       input.value = fileName || pendingName || '';
@@ -811,13 +819,13 @@
       // Où est le fichier
       if (fileHandle) menuNote(menu, `Enregistré dans le fichier <b>${esc(fileHandle.name)}</b>` +
         (IS_FILE && fileHandle.name === OWN_NAME ? ` :<br><code>${esc(OWN_PATH)}</code>` : '.'));
-      else if (IS_FILE && fileName + '.html' === OWN_NAME && !copied) menuNote(menu, `Fichier ouvert :<br><code>${esc(OWN_PATH)}</code>`);
+      else if (IS_FILE && fullName() === OWN_NAME && !copied) menuNote(menu, `Fichier ouvert :<br><code>${esc(OWN_PATH)}</code>`);
       else if (IS_FILE) menuNote(menu, `Fichier ouvert au départ :<br><code>${esc(OWN_PATH)}</code><br>` +
-        (copied ? `La planche à jour a été téléchargée sous le nom <b>${esc(fileName)}.html</b> ; le fichier ci-dessus n'a pas changé.`
-                : `Le prochain téléchargement s'appellera <b>${esc(fileName)}.html</b>.`));
+        (copied ? `La planche à jour a été téléchargée sous le nom <b>${esc(fullName())}</b> ; le fichier ci-dessus n'a pas changé.`
+                : `Le prochain téléchargement s'appellera <b>${esc(fullName())}</b>.`));
       else if (fileName && !CAN_WRITE) menuNote(menu, copied
-        ? `Téléchargé sous le nom <b>${esc(fileName)}.html</b> (dossier Téléchargements, en général).`
-        : `Le prochain téléchargement s'appellera <b>${esc(fileName)}.html</b>.`);
+        ? `Téléchargé sous le nom <b>${esc(fullName())}</b> (dossier Téléchargements, en général).`
+        : `Le prochain téléchargement s'appellera <b>${esc(fullName())}</b>.`);
       else menuNote(menu, CAN_WRITE ? 'Cette planche n\'est pas encore enregistrée dans un fichier.'
                                     : 'Cette planche n\'est pas encore téléchargée dans un fichier.');
 
@@ -828,8 +836,8 @@
   }
   $('docName').addEventListener('click', openNameMenu);
 
-  // Nom de fichier valable : sans .html, sans caractères interdits par Windows ou macOS
-  const cleanName = v => v.trim().replace(/\.html?$/i, '').replace(/[\/\\:*?"<>|\u0000-\u001f]+/g, '-').replace(/^\.+/, '').trim().slice(0, 80);
+  // Nom de fichier valable : sans extension, sans caractères interdits par Windows ou macOS
+  const cleanName = v => baseOf(v.trim()).replace(/[\/\\:*?"<>|\u0000-\u001f]+/g, '-').replace(/^\.+/, '').trim().slice(0, 80);
 
   // Choisir ou changer le nom du fichier
   async function renameDoc(raw) {
@@ -839,8 +847,8 @@
     if (!fileName) { pendingName = n; refreshName(); saveDoc(false); return; }
     // Firefox / Safari : le prochain téléchargement portera ce nom
     if (!CAN_WRITE) {
-      fileName = n; copied = false; setDirty(true);
-      showInfo(`Nouveau nom : <b>${esc(n)}.html</b>. Téléchargez la planche pour créer ce fichier.`, [
+      fileName = n; fileExt = EXT; copied = false; setDirty(true);
+      showInfo(`Nouveau nom : <b>${esc(n + EXT)}</b>. Téléchargez la planche pour créer ce fichier.`, [
         { label: 'Télécharger', primary: true, run: () => saveDoc(false) },
       ]);
       return;
@@ -850,18 +858,19 @@
       const oldKeys = draftKeys();
       try {
         if (await withPermission(fileHandle, true)) {
-          await fileHandle.move(n + '.html');
+          await fileHandle.move(n + EXT);
           fileName = n;
+          fileExt = EXT;
           clearDrafts(oldKeys);
           if (dirty) scheduleDraft();
           refreshName();
           rememberRecent(fileHandle);
-          showInfo(`Fichier renommé en <b>${esc(n)}.html</b>.`);
+          showInfo(`Fichier renommé en <b>${esc(n + EXT)}</b>.`);
           return;
         }
       } catch (e) {
         if (e.name === 'NoModificationAllowedError' || e.name === 'InvalidModificationError') {
-          alert(`Impossible de renommer : un fichier « ${n}.html » existe peut-être déjà dans ce dossier.`);
+          alert(`Impossible de renommer : un fichier « ${n + EXT} » existe peut-être déjà dans ce dossier.`);
           return;
         }
       }
@@ -944,7 +953,7 @@
   // Gardés dans le navigateur, par fichier ; effacés à l'enregistrement.
   const DRAFT = 'etiquettes-brouillon:';
   const draftKeys = () => fileHandle ? ['fichier:' + fileHandle.name]
-    : IS_FILE ? ['chemin:' + OWN_PATH] : fileName ? ['fichier:' + fileName + '.html'] : ['nouvelle'];
+    : IS_FILE ? ['chemin:' + OWN_PATH] : fileName ? ['fichier:' + fullName()] : ['nouvelle'];
   let draftTimer = null;
   function scheduleDraft() {
     clearTimeout(draftTimer);
@@ -982,10 +991,11 @@
   };
 
   // Remplace la planche affichée
-  function loadDoc(d, { handle = null, saved = true, name = null } = {}) {
+  function loadDoc(d, { handle = null, saved = true, name = null, ext = EXT } = {}) {
     state = { page: d.page };
     fileHandle = handle;
     fileName = name;
+    fileExt = name ? ext : EXT;
     copied = false;
     base = pageKey(d.page);
     sel = 0;
@@ -1024,7 +1034,7 @@
     try { d = await readDocFile(file); }
     catch (e) { alert('Impossible de lire ce fichier : ' + e.message); return; }
     const isHtml = /\.html?$/i.test(file.name);
-    loadDoc(d, { handle: isHtml ? handle : null, saved: isHtml, name: isHtml ? file.name.replace(/\.html?$/i, '') : null });
+    loadDoc(d, { handle: isHtml ? handle : null, saved: isHtml, name: isHtml ? baseOf(file.name) : null, ext: extOf(file.name) });
     if (isHtml && handle) rememberRecent(handle);
   }
   async function openFile() {
@@ -1118,7 +1128,7 @@
       if (!fileHandle || asNew) {
         if (!asNew && IS_FILE && !(await askSameFile())) return;
         const opts = {
-          suggestedName: (name || fileName || pendingName || datedName()) + '.html',
+          suggestedName: (name || fileName || pendingName || datedName()) + EXT,
           types: [{ description: 'Planche d\'étiquettes', accept: { 'text/html': ['.html'] } }],
         };
         const near = fileHandle || (await listRecents())[0];   // ouvre la fenêtre dans le dossier de ce fichier
@@ -1129,7 +1139,8 @@
         fileHandle = h;
         firstSave = true;
       }
-      fileName = fileHandle.name.replace(/\.html?$/i, '');
+      fileName = baseOf(fileHandle.name);
+      fileExt = extOf(fileHandle.name);
       pendingName = null;
       $('doc-data').textContent = serialize();
       await writeTo(fileHandle);
@@ -1153,12 +1164,13 @@
     const oldKeys = draftKeys();
     const target = fileName || pendingName || datedName();
     fileName = target;
+    fileExt = EXT;   // un téléchargement crée toujours un nouveau fichier
     pendingName = null;
     $('doc-data').textContent = serialize();
     const blob = new Blob([buildFile()], { type: 'text/html' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = target + '.html';
+    a.download = target + EXT;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1168,7 +1180,7 @@
     copied = true;
     setDirty(false);
 
-    const f = `<b>${esc(target)}.html</b>`;
+    const f = `<b>${esc(target + EXT)}</b>`;
     const tipOff = store.get('etiquettes-astuce-firefox-masquee') === 1;
     const msg = IS_FILE
       ? `Planche téléchargée : ${f}, en général dans Téléchargements. <b>Le fichier ouvert au départ n'a pas changé</b> : la prochaine fois, ouvrez celui qui vient d'être téléchargé.`
