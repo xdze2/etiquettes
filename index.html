@@ -2,99 +2,105 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Étiquettes APLI — v1.1</title>
+<title>Étiquettes APLI</title>
 <style>
   /* Planches A4 : la grille (colonnes, lignes, marge du haut) dépend du format de chaque page, voir FORMATS */
-  :root { --pad: 5mm; /* marge intérieure de chaque étiquette : l'imprimante ne peut pas imprimer près du bord de la feuille */ --blue: #2563eb; --red: #b91c1c; }
+  :root {
+    --pad: 5mm; /* marge intérieure de chaque étiquette : l'imprimante ne peut pas imprimer près du bord de la feuille */
+    --brand: #2f5c9e; --brand-dark: #234a82; --blue: #2563eb; --red: #b91c1c;
+    --ribbon: #f3f3f3; --line: #d6d6d6;
+  }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
-    margin: 0; height: 100vh; display: grid; grid-template-columns: 320px 1fr;
-    font-family: system-ui, sans-serif; font-size: 14px; background: #e9e9ec; color: #222;
+    margin: 0; display: flex; flex-direction: column; height: 100vh;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 13px; color: #222; background: var(--ribbon);
   }
-
-  /* ---------- Panneau latéral ---------- */
-  aside { overflow-y: auto; background: #fff; border-right: 1px solid #d4d4d8; padding: 14px; }
-  .app-title { margin: 0 0 2px; font-size: 16px; }
-  .app-version { font-size: 12px; font-weight: normal; color: #888; margin-left: 6px; }
-  .app-sub { margin: 0 0 14px; color: #666; font-size: 12px; }
-  .panel { border: 1px solid #e2e2e6; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
-  .panel h2 {
-    margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #555;
-  }
-  .muted { color: #666; font-size: 12px; margin: 8px 0 0; }
-  .muted ul, ul.muted { padding-left: 18px; }
-  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .row > .lbl { width: 70px; flex: none; color: #444; }
-  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
-
   button, select, input { font: inherit; font-size: 13px; }
-  select, input { padding: 4px 6px; border: 1px solid #bbb; border-radius: 4px; }
-  select { flex: 1; min-width: 0; }
-  input[type=number] { width: 5em; }
   button {
-    cursor: pointer; border: 1px solid #bbb; border-radius: 4px; background: #f6f6f6; padding: 4px 9px;
+    cursor: pointer; border: 1px solid #c4c4c4; border-radius: 3px; background: #fff; padding: 4px 12px; color: inherit;
   }
-  button:hover:not(:disabled) { background: #ececee; }
+  button:hover:not(:disabled) { background: #eef3fb; border-color: #9bb6e0; }
   button:disabled { cursor: default; opacity: .45; }
-  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-  button.primary:hover { background: #1d4ed8; }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  button.primary:hover { background: var(--brand-dark); }
   button.danger { color: var(--red); }
-  button.wide { width: 100%; padding: 8px; font-size: 14px; }
+  select, input[type=number], input[type=text] { padding: 3px 5px; border: 1px solid #c4c4c4; border-radius: 2px; background: #fff; }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* boutons groupés (alignement, gras) */
-  .seg { display: inline-flex; }
-  .seg button { border-radius: 0; margin-left: -1px; }
-  .seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
-  .seg button:last-child { border-radius: 0 4px 4px 0; }
-  .seg button:only-child { border-radius: 4px; }
-  .seg button.on, .seg button.on:hover { background: var(--blue); border-color: var(--blue); color: #fff; position: relative; }
-
-  #target { font-weight: 600; margin: 0 0 10px; }
-  .apply { border-top: 1px solid #eee; padding-top: 10px; margin-top: 4px; }
-  .apply .btns { margin-top: 6px; }
-
-  .page-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
-  .page-list button {
-    width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; background: #fff;
+  /* ---------- Barre de titre ---------- */
+  .titlebar {
+    flex: none; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 10px;
+    background: var(--brand); color: #fff;
   }
-  .page-list button.current { border-color: var(--blue); background: #eff4ff; font-weight: 600; }
-  .page-list .info { color: #666; font-weight: normal; }
-  .page-list .fmt { color: #888; font-weight: normal; font-size: 12px; margin-left: 4px; }
+  .titlebar .logo { width: 20px; height: 20px; }
+  .qat { display: flex; gap: 2px; padding-right: 10px; border-right: 1px solid rgba(255,255,255,.3); }
+  .qat button { background: none; border: 1px solid transparent; color: #fff; padding: 3px 5px; }
+  .qat button:hover { background: rgba(255,255,255,.18); border-color: transparent; }
+  .qat svg { width: 18px; height: 18px; display: block; }
+  .doc-title { flex: 1; display: flex; justify-content: center; align-items: center; gap: 6px; min-width: 0; }
+  #docName {
+    background: transparent; border: 1px solid transparent; color: #fff; font-weight: 600; text-align: center;
+    max-width: 50%; min-width: 6ch;
+  }
+  #docName:hover { border-color: rgba(255,255,255,.4); }
+  #docName:focus { background: #fff; color: #222; outline: none; }
+  .doc-title .app-name { opacity: .85; white-space: nowrap; }
+  #savedStatus { font-size: 12px; opacity: .9; white-space: nowrap; }
+  #appVersion { font-size: 11px; opacity: .65; }
+
+  /* ---------- Onglets et ruban ---------- */
+  .tabs { flex: none; display: flex; padding: 0 6px; background: var(--brand); }
+  .tab {
+    background: none; border: 0; border-radius: 0; color: #fff; padding: 6px 16px;
+  }
+  .tab:hover:not(.active) { background: rgba(255,255,255,.15); }
+  .tab.active, .tab.active:hover { background: var(--ribbon); color: var(--brand); }
+  .tab.file { font-weight: 600; background: var(--brand-dark); }
+  .tab.file:hover { background: #1b3c6c; }
+
+  .ribbon { flex: none; height: 98px; padding: 6px 4px 0; background: var(--ribbon); border-bottom: 1px solid var(--line); }
+  .ribbon-panel { display: none; height: 100%; }
+  .ribbon-panel.active { display: flex; }
+  .group { display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid var(--line); }
+  .group-body { flex: 1; display: flex; gap: 6px; align-items: flex-start; }
+  .group-label { padding: 2px 0 5px; text-align: center; color: #666; font-size: 11px; white-space: nowrap; }
+  .stack { display: flex; flex-direction: column; gap: 5px; }
+  .line { display: flex; gap: 3px; align-items: center; }
+  .rb { background: transparent; border: 1px solid transparent; border-radius: 3px; padding: 3px 6px; }
+  .rb:hover:not(:disabled) { background: #dde7f5; border-color: #c5d5ee; }
+  .rb.on, .rb.on:hover { background: #c5d5ee; border-color: #9bb6e0; }
+  .rb.icon { padding: 3px 4px; }
+  .rb.icon svg { width: 17px; height: 17px; display: block; }
+  .rb.big { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 66px; padding: 4px 6px; font-size: 12px; }
+  .rb.big svg { width: 28px; height: 28px; color: var(--brand); }
+  .rb.big.danger svg { color: var(--red); }
+  .rb.wide { text-align: left; }
+  #font { width: 150px; }
+  #size { width: 56px; }
+  .bold-g { font-weight: 800; font-family: Georgia, serif; font-size: 15px; width: 17px; text-align: center; line-height: 17px; }
+  .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+  .hint-text { color: #555; font-size: 12px; max-width: 220px; line-height: 1.35; }
+
+  /* ---------- Zone de travail ---------- */
+  .workspace { flex: 1; display: flex; min-height: 0; }
+  .nav { flex: none; width: 190px; overflow-y: auto; padding: 10px; background: #fff; border-right: 1px solid var(--line); }
+  .nav h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #444; }
+  .page-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+  .page-list button { width: 100%; text-align: left; padding: 6px 8px; display: block; }
+  .page-list button.current { border-color: var(--brand); background: #e8eef8; }
+  .page-list .pl-name { font-weight: 600; }
+  .page-list .pl-info { display: block; color: #666; font-size: 11px; }
   .page-list .bad { color: var(--red); font-weight: 600; }
 
-  #warning { margin: 0 0 10px; font-weight: 600; }
-
-  /* Documents */
-  .panel h3 { margin: 14px 0 6px; font-size: 12px; font-weight: 600; color: #444; }
-  .panel h3 .light { font-weight: normal; color: #888; }
-  #docName { flex: 1; min-width: 0; font-weight: 600; }
-  .saved { margin: 0 0 8px; color: #15803d; font-size: 12px; }
-  .doc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 240px; overflow-y: auto; }
-  .doc-list li {
-    display: flex; align-items: center; gap: 6px;
-    border: 1px solid #e2e2e6; border-radius: 6px; padding: 6px 8px;
-  }
-  .doc-list li.current { border-color: var(--blue); background: #eff4ff; }
-  .doc-main { flex: 1; min-width: 0; }
-  .doc-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .doc-meta { font-size: 11px; color: #666; }
-  .doc-list button { font-size: 12px; padding: 2px 7px; }
-  .doc-open-tag { font-size: 11px; color: var(--blue); font-weight: 600; }
-  .help summary { margin-top: 12px; cursor: pointer; color: var(--blue); font-size: 12px; }
-  .help p { margin: 6px 0; font-size: 12px; color: #444; }
-  #warning.ok { color: #15803d; }
-  #warning.bad { color: var(--red); }
-
-  /* ---------- Zone des planches ---------- */
-  main { overflow: auto; padding: 16px 24px 40px; }
-  .hint { width: 210mm; margin: 0 auto 12px; color: #555; font-size: 13px; }
-  .page { width: 210mm; margin: 0 auto 28px; }
-  .page-title { font-weight: 600; margin-bottom: 6px; color: #444; }
-  .page-title.current { color: var(--blue); }
-  .page-title .bad { color: var(--red); margin-left: 8px; }
+  .canvas { flex: 1; overflow: auto; padding: 20px 24px 40px; background: #e3e3e3; }
+  .page { width: 210mm; margin: 0 auto 24px; }
+  .page-title { margin-bottom: 5px; color: #666; font-size: 12px; }
+  .page-title.current { color: var(--brand); font-weight: 600; }
+  .page-title .bad { color: var(--red); margin-left: 8px; font-weight: 600; }
   .sheet {
     width: 210mm; height: 297mm; background: #fff;
-    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    box-shadow: 0 1px 3px rgba(0,0,0,.25), 0 4px 14px rgba(0,0,0,.12);
     display: grid; align-content: start;
   }
   .label {
@@ -109,11 +115,65 @@
     white-space: pre-wrap; overflow-wrap: normal; outline: none;
   }
 
+  /* ---------- Barre d'état ---------- */
+  .statusbar {
+    flex: none; height: 26px; display: flex; align-items: center; gap: 18px; padding: 0 12px;
+    background: var(--brand); color: #fff; font-size: 12px;
+  }
+  .statusbar .grow { flex: 1; }
+  #statusWarn { background: none; border: 0; color: #fff; padding: 1px 6px; font-size: 12px; }
+  #statusWarn.bad { background: #fde2e2; color: var(--red); font-weight: 600; }
+  #statusWarn:disabled { opacity: .9; }
+  .zoom { display: flex; align-items: center; gap: 6px; }
+  .zoom button { background: none; border: 0; color: #fff; padding: 0 4px; font-size: 15px; }
+  .zoom input { width: 110px; accent-color: #fff; }
+  #zoomVal { width: 38px; text-align: right; }
+
+  /* ---------- Menu Fichier (plein écran) ---------- */
+  .backstage { position: fixed; inset: 0; z-index: 50; display: none; background: #fff; }
+  .backstage.open { display: flex; }
+  .bs-nav { flex: none; width: 220px; display: flex; flex-direction: column; padding: 8px 0; background: var(--brand); color: #fff; }
+  .bs-nav button { background: none; border: 0; border-radius: 0; color: #fff; text-align: left; padding: 11px 26px; font-size: 14px; }
+  .bs-nav button:hover { background: rgba(255,255,255,.15); }
+  .bs-nav button.active { background: var(--brand-dark); }
+  .bs-nav .bs-back { display: flex; align-items: center; gap: 8px; padding: 12px 22px 18px; }
+  .bs-nav .bs-back svg { width: 26px; height: 26px; }
+  .bs-content { flex: 1; overflow: auto; padding: 34px 52px; }
+  .bs-view { display: none; max-width: 780px; }
+  .bs-view.active { display: block; }
+  .bs-view h2 { margin: 0 0 22px; font-size: 30px; font-weight: 300; }
+  .bs-view h3 { margin: 26px 0 8px; font-size: 15px; font-weight: 600; }
+  .bs-view p, .bs-view li { font-size: 14px; line-height: 1.5; color: #333; }
+  .bs-view .muted { color: #666; font-size: 13px; }
+
+  .doc-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid #e5e5e5; }
+  .doc-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #e5e5e5; }
+  .doc-list li:hover { background: #f5f8fc; }
+  .doc-list li.current { background: #e8eef8; }
+  .doc-list .doc-icon { width: 30px; height: 30px; color: var(--brand); flex: none; }
+  .doc-main { flex: 1; min-width: 0; }
+  .doc-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-meta { font-size: 12px; color: #666; }
+  .doc-open-tag { font-size: 12px; color: var(--brand); font-weight: 600; padding: 0 6px; }
+
+  .tile {
+    display: inline-flex; flex-direction: column; align-items: center; gap: 10px; width: 160px; padding: 14px;
+    border: 1px solid #d0d0d0; border-radius: 4px; background: #fff;
+  }
+  .tile .tile-page { width: 100px; height: 140px; border: 1px solid #bbb; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .big-action { display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; font-size: 15px; }
+  .big-action svg { width: 30px; height: 30px; }
+  #warning { font-weight: 600; font-size: 15px; }
+  #warning.ok { color: #15803d; }
+  #warning.bad { color: var(--red); }
+
   @page { size: A4; margin: 0; }
   @media print {
     body { display: block; height: auto; background: #fff; }
-    aside, .hint, .page-title { display: none; }
-    main { overflow: visible; padding: 0; }
+    .titlebar, .tabs, .ribbon, .nav, .statusbar, .backstage, .page-title { display: none !important; }
+    .workspace { display: block; }
+    .canvas { overflow: visible; padding: 0; background: #fff; }
+    #pages { zoom: 1 !important; }
     .page { margin: 0; break-after: page; }
     .page:last-child { break-after: auto; }
     /* un poil moins que 297 mm pour éviter une page blanche due aux arrondis */
@@ -124,128 +184,231 @@
 </head>
 <body>
 
-<aside>
-  <h1 class="app-title">Étiquettes <span class="app-version" id="appVersion"></span></h1>
-  <p class="app-sub">Planches A4 APLI · un format au choix par page</p>
+<!-- ===== Barre de titre ===== -->
+<header class="titlebar">
+  <svg class="logo" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.6"/></svg>
+  <div class="qat">
+    <button id="qatPrint" title="Imprimer (Ctrl+P)"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3M7 14h10v7H7z"/></svg></button>
+    <button id="qatNew" title="Nouveau document"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6"/></svg></button>
+  </div>
+  <div class="doc-title">
+    <input id="docName" type="text" maxlength="80" title="Cliquez pour renommer le document">
+    <span class="app-name">— Étiquettes</span>
+  </div>
+  <span id="savedStatus" title="Enregistré automatiquement dans ce navigateur"></span>
+  <span id="appVersion"></span>
+</header>
 
-  <!-- ===== Documents ===== -->
-  <section class="panel">
-    <h2>Document</h2>
-    <div class="row">
-      <label class="lbl" for="docName">Nom</label>
-      <input id="docName" type="text" maxlength="80" placeholder="Sans titre">
+<!-- ===== Onglets ===== -->
+<nav class="tabs">
+  <button class="tab file" id="fileTab">Fichier</button>
+  <button class="tab active" data-tab="accueil">Accueil</button>
+  <button class="tab" data-tab="miseenpage">Mise en page</button>
+</nav>
+
+<!-- ===== Ruban ===== -->
+<div class="ribbon">
+  <!-- Accueil -->
+  <div class="ribbon-panel active" data-panel="accueil">
+    <div class="group">
+      <div class="group-body">
+        <div class="stack">
+          <div class="line">
+            <select id="font" title="Police">
+              <option>Arial</option>
+              <option>Helvetica</option>
+              <option>Verdana</option>
+              <option>Trebuchet MS</option>
+              <option>Georgia</option>
+              <option>Times New Roman</option>
+              <option>Courier New</option>
+              <option>Comic Sans MS</option>
+            </select>
+            <input id="size" type="number" min="5" max="72" step="0.5" title="Taille de police (pt)">
+          </div>
+          <div class="line">
+            <button class="rb icon" id="bold" title="Gras (Ctrl+B)"><div class="bold-g">G</div></button>
+            <span class="sep"></span>
+            <button class="rb icon" id="sizeUp" title="Agrandir la police"><svg viewBox="0 0 20 20"><path d="M2 16l4.5-12L11 16M3.8 11.5h5.4M14 9l2.5-3L19 9"/></svg></button>
+            <button class="rb icon" id="sizeDown" title="Réduire la police"><svg viewBox="0 0 20 20"><path d="M2 16l4.5-12L11 16M3.8 11.5h5.4M14 6l2.5 3L19 6"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="group-label">Police</div>
     </div>
-    <p class="saved" id="savedStatus"></p>
-    <div class="btns">
-      <button id="newDoc">+ Nouveau document</button>
+
+    <div class="group">
+      <div class="group-body">
+        <div class="stack">
+          <div class="line" id="align">
+            <button class="rb icon" data-v="left" title="Aligner à gauche"><svg viewBox="0 0 16 16"><path d="M2 3h12M2 6.5h8M2 10h12M2 13.5h8"/></svg></button>
+            <button class="rb icon" data-v="center" title="Centrer"><svg viewBox="0 0 16 16"><path d="M2 3h12M4 6.5h8M2 10h12M4 13.5h8"/></svg></button>
+            <button class="rb icon" data-v="right" title="Aligner à droite"><svg viewBox="0 0 16 16"><path d="M2 3h12M6 6.5h8M2 10h12M6 13.5h8"/></svg></button>
+          </div>
+          <div class="line" id="valign">
+            <button class="rb icon" data-v="top" title="Aligner en haut"><svg viewBox="0 0 16 16"><path d="M2 2h12M5 5.5h6M5 8.5h6"/></svg></button>
+            <button class="rb icon" data-v="middle" title="Centrer verticalement"><svg viewBox="0 0 16 16"><path d="M2 2h12M2 14h12M5 6.5h6M5 9.5h6"/></svg></button>
+            <button class="rb icon" data-v="bottom" title="Aligner en bas"><svg viewBox="0 0 16 16"><path d="M2 14h12M5 7.5h6M5 10.5h6"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="group-label">Alignement</div>
     </div>
 
-    <h3>Mes documents <span class="light">(enregistrés dans ce navigateur)</span></h3>
-    <ul class="doc-list" id="docList"></ul>
-
-    <h3>Fichier sur l'ordinateur</h3>
-    <div class="btns">
-      <button id="export" title="Télécharge un fichier .json (dans le dossier Téléchargements)">Enregistrer dans un fichier…</button>
-      <button id="import" title="Ouvre un fichier .json enregistré auparavant ; il s'ajoute à « Mes documents »">Ouvrir un fichier…</button>
+    <div class="group">
+      <div class="group-body">
+        <div class="stack">
+          <button class="rb wide" id="applyPage" title="Applique police, taille, gras et alignement de l'étiquette sélectionnée à toute la page">Appliquer à toute la page</button>
+          <button class="rb wide" id="applyAll" title="Applique police, taille, gras et alignement de l'étiquette sélectionnée à toutes les pages">Appliquer à toutes les pages</button>
+        </div>
+      </div>
+      <div class="group-label">Reproduire le style</div>
     </div>
-    <input id="importFile" type="file" accept=".json,application/json" hidden>
 
-    <details class="help">
-      <summary>Où sont enregistrées mes étiquettes ?</summary>
+    <div class="group">
+      <div class="group-body">
+        <p class="hint-text">Cliquez sur une étiquette pour écrire.<br>Entrée = nouvelle ligne.<br>Ctrl+B (⌘+B) = gras.</p>
+      </div>
+      <div class="group-label">Aide</div>
+    </div>
+  </div>
+
+  <!-- Mise en page -->
+  <div class="ribbon-panel" data-panel="miseenpage">
+    <div class="group">
+      <div class="group-body">
+        <div class="stack">
+          <select id="format" title="Format de la page sélectionnée"></select>
+          <span class="hint-text">Planche A4 APLI · marge intérieure 5 mm</span>
+        </div>
+      </div>
+      <div class="group-label" id="formatGroupLabel">Format de la page</div>
+    </div>
+    <div class="group">
+      <div class="group-body">
+        <button class="rb big" id="addPage" title="Ajouter une page vide (même format que la page sélectionnée)">
+          <svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6"/></svg>Nouvelle page
+        </button>
+        <button class="rb big" id="dupPage">
+          <svg viewBox="0 0 24 24"><path d="M9 7h7l3 3v11H9zM5 17V3h8"/></svg>Dupliquer
+        </button>
+        <button class="rb big danger" id="delPage">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>Supprimer
+        </button>
+      </div>
+      <div class="group-label" id="pagesGroupLabel">Pages</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Zone de travail ===== -->
+<div class="workspace">
+  <aside class="nav">
+    <h3>Navigation</h3>
+    <ol class="page-list" id="pageList"></ol>
+    <button id="addPageNav">+ Nouvelle page</button>
+  </aside>
+  <main class="canvas" id="canvas">
+    <div id="pages"></div>
+  </main>
+</div>
+
+<!-- ===== Barre d'état ===== -->
+<footer class="statusbar">
+  <span id="statusPage"></span>
+  <span id="target"></span>
+  <span id="statusFormat"></span>
+  <button id="statusWarn" title="Aller à la première étiquette qui déborde"></button>
+  <span class="grow"></span>
+  <div class="zoom">
+    <button id="zoomOut" title="Zoom arrière">−</button>
+    <input id="zoom" type="range" min="50" max="200" step="10" value="100" title="Zoom">
+    <button id="zoomIn" title="Zoom avant">+</button>
+    <span id="zoomVal">100 %</span>
+  </div>
+</footer>
+
+<!-- ===== Menu Fichier ===== -->
+<div class="backstage" id="backstage">
+  <div class="bs-nav">
+    <button class="bs-back" id="bsBack" title="Retour au document (Échap)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M13 8l-4 4 4 4M9 12h7"/></svg>
+    </button>
+    <button data-view="ouvrir">Ouvrir</button>
+    <button data-view="nouveau">Nouveau</button>
+    <button data-view="copie">Enregistrer une copie</button>
+    <button data-view="imprimer">Imprimer</button>
+    <button data-view="aide">Aide</button>
+  </div>
+  <div class="bs-content">
+    <section class="bs-view" data-view="ouvrir">
+      <h2>Ouvrir</h2>
+      <h3>Mes documents <span class="muted">— enregistrés dans ce navigateur</span></h3>
+      <ul class="doc-list" id="docList"></ul>
+      <h3>Un fichier de l'ordinateur</h3>
+      <p class="muted">Un fichier .json enregistré auparavant (avec « Enregistrer une copie ») ou reçu de quelqu'un. Il s'ajoute à « Mes documents » sans rien remplacer.</p>
+      <button class="big-action" id="import">
+        <svg viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>
+        Ouvrir un fichier…
+      </button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    </section>
+
+    <section class="bs-view" data-view="nouveau">
+      <h2>Nouveau</h2>
+      <button class="tile" id="newDoc"><span class="tile-page"></span>Document vide</button>
+    </section>
+
+    <section class="bs-view" data-view="copie">
+      <h2>Enregistrer une copie</h2>
+      <p>Votre travail est déjà enregistré automatiquement <b>dans ce navigateur</b>.</p>
+      <p>Enregistrez aussi une copie dans un fichier pour :</p>
+      <ul>
+        <li>garder une <b>copie de sécurité</b> (si l'historique du navigateur est effacé, le travail est perdu) ;</li>
+        <li><b>envoyer</b> le document à quelqu'un, ou le continuer <b>sur un autre ordinateur</b>.</li>
+      </ul>
+      <p>Le fichier arrive dans le dossier <b>Téléchargements</b>. Pour le rouvrir : Fichier › Ouvrir › « Ouvrir un fichier… ».</p>
+      <button class="big-action primary" id="export">
+        <svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg>
+        <span id="exportLabel">Enregistrer dans un fichier…</span>
+      </button>
+    </section>
+
+    <section class="bs-view" data-view="imprimer">
+      <h2>Imprimer</h2>
+      <p id="warning"></p>
+      <button class="big-action primary" id="print">
+        <svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3M7 14h10v7H7z"/></svg>
+        Imprimer / PDF…
+      </button>
+      <h3>Dans la fenêtre d'impression</h3>
+      <ul>
+        <li>Échelle : <b>100 %</b> (pas « Ajuster à la page »)</li>
+        <li>Marges : <b>Aucune</b></li>
+        <li>Pour un PDF : choisir l'imprimante <b>« Enregistrer au format PDF »</b></li>
+        <li>Toutes les pages sont imprimées ; pour une partie seulement, choisir les pages</li>
+      </ul>
+      <p class="muted">Conseil : faites d'abord un essai sur une feuille blanche, et comparez-la avec une planche d'étiquettes à contre-jour.</p>
+    </section>
+
+    <section class="bs-view" data-view="aide">
+      <h2>Où sont enregistrées mes étiquettes ?</h2>
       <p>Tout est enregistré <b>automatiquement</b>, à chaque modification, <b>dans ce navigateur</b> sur cet ordinateur. Il n'y a pas de bouton « Enregistrer » à cliquer.</p>
       <p>Attention, ces documents :</p>
-      <p>• ne sont visibles <b>que dans ce navigateur</b>, sur cet ordinateur (pas sur un autre ordinateur ni dans un autre navigateur) ;<br>
-         • sont <b>effacés si vous videz l'historique ou les données de navigation</b>, ou en navigation privée ;<br>
-         • sur Safari, peuvent être effacés si vous n'ouvrez pas cette page pendant quelques semaines.</p>
-      <p>Pour garder une <b>copie de sécurité</b> ou <b>envoyer un document</b> à quelqu'un : « Enregistrer dans un fichier… ». Le fichier arrive dans le dossier Téléchargements.
-         Pour le reprendre : « Ouvrir un fichier… » ; il s'ajoute à « Mes documents » sans rien remplacer.</p>
-    </details>
-  </section>
-
-  <!-- ===== Pages ===== -->
-  <section class="panel">
-    <h2>Pages</h2>
-    <ol class="page-list" id="pageList"></ol>
-    <div class="row">
-      <label class="lbl" for="format" title="Format de la page sélectionnée">Format</label>
-      <select id="format"></select>
-    </div>
-    <div class="btns">
-      <button id="addPage">+ Nouvelle page</button>
-      <button id="dupPage">Dupliquer</button>
-      <button id="delPage" class="danger">Supprimer</button>
-    </div>
-  </section>
-
-  <!-- ===== Style ===== -->
-  <section class="panel">
-    <h2>Style</h2>
-    <p id="target"></p>
-    <div class="row">
-      <label class="lbl" for="font">Police</label>
-      <select id="font">
-        <option>Arial</option>
-        <option>Helvetica</option>
-        <option>Verdana</option>
-        <option>Trebuchet MS</option>
-        <option>Georgia</option>
-        <option>Times New Roman</option>
-        <option>Courier New</option>
-        <option>Comic Sans MS</option>
-      </select>
-    </div>
-    <div class="row">
-      <label class="lbl" for="size">Taille</label>
-      <input id="size" type="number" min="5" max="72" step="0.5"> pt
-    </div>
-    <div class="row">
-      <span class="lbl">Texte</span>
-      <div class="seg"><button id="bold" title="Gras (Ctrl+B ou ⌘+B)"><b>Gras</b></button></div>
-    </div>
-    <div class="row">
-      <span class="lbl">Horizontal</span>
-      <div class="seg" id="align">
-        <button data-v="left">Gauche</button><button data-v="center">Centre</button><button data-v="right">Droite</button>
-      </div>
-    </div>
-    <div class="row">
-      <span class="lbl">Vertical</span>
-      <div class="seg" id="valign">
-        <button data-v="top">Haut</button><button data-v="middle">Milieu</button><button data-v="bottom">Bas</button>
-      </div>
-    </div>
-    <div class="apply">
-      Copier ce style sur :
-      <div class="btns">
-        <button id="applyPage">toute la page</button>
-        <button id="applyAll">toutes les pages</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== Impression ===== -->
-  <section class="panel">
-    <h2>Impression</h2>
-    <p id="warning"></p>
-    <button id="print" class="primary wide">Imprimer / PDF</button>
-    <ul class="muted">
-      <li>Échelle : <b>100 %</b> (pas « Ajuster à la page »)</li>
-      <li>Marges : <b>Aucune</b></li>
-      <li>PDF : choisir l'imprimante « Enregistrer au format PDF »</li>
-      <li>Toutes les pages sont imprimées ; pour une partie seulement, choisir les pages dans la fenêtre d'impression</li>
-    </ul>
-  </section>
-</aside>
-
-<main>
-  <p class="hint">Cliquez sur une étiquette pour écrire · Entrée = nouvelle ligne · Ctrl+B / ⌘+B = gras</p>
-  <div id="pages"></div>
-</main>
+      <ul>
+        <li>ne sont visibles <b>que dans ce navigateur</b>, sur cet ordinateur (pas sur un autre ordinateur ni dans un autre navigateur) ;</li>
+        <li>sont <b>effacés si vous videz l'historique ou les données de navigation</b>, ou en navigation privée ;</li>
+        <li>sur Safari, peuvent être effacés si vous n'ouvrez pas cette page pendant quelques semaines.</li>
+      </ul>
+      <p>Pour garder une <b>copie de sécurité</b> ou <b>envoyer un document</b> à quelqu'un : Fichier › <b>Enregistrer une copie</b>.
+         Pour la reprendre : Fichier › <b>Ouvrir</b> › « Ouvrir un fichier… » ; elle s'ajoute à « Mes documents » sans rien remplacer.</p>
+    </section>
+  </div>
+</div>
 
 <script>
-  // Version de l'application (affichée dans le titre et la barre latérale)
-  const APP_VERSION = '1.3';
-  document.getElementById('appVersion').textContent = 'v' + APP_VERSION;
+  // Version de l'application (affichée dans la barre de titre)
+  const APP_VERSION = '1.4';
 
   // Formats de planches A4, en mm. top / left = marge avant la première étiquette.
   const FORMATS = {
@@ -263,10 +426,12 @@
   const STYLE_KEYS = ['font', 'size', 'bold', 'align', 'valign'];
   const ALIGNS = ['left', 'center', 'right'];
   const VALIGNS = { top: 'flex-start', middle: 'center', bottom: 'flex-end' };
+  const SIZE_STEPS = [6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64, 72];
 
   const $ = id => document.getElementById(id);
   const pagesEl = $('pages');
   const fontSel = $('font'), sizeIn = $('size'), boldBtn = $('bold'), formatSel = $('format');
+  $('appVersion').textContent = 'v' + APP_VERSION;
 
   for (const [key, f] of Object.entries(FORMATS)) {
     const o = document.createElement('option');
@@ -311,8 +476,9 @@
     if (json && Array.isArray(json.labels)) return [cleanPage(json.labels)];
     throw new Error("ce n'est pas un fichier d'étiquettes.");
   }
+
   // ---------- Documents (stockage du navigateur) ----------
-  // (fonction déclarée, car utilisée par loadStore() avant cette ligne)
+  // (fonctions déclarées, car utilisées par loadStore() plus haut)
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function makeDoc(name, docPages) {
     const t = Date.now();
@@ -349,7 +515,7 @@
       localStorage.removeItem(KEY);
       localStorage.removeItem(KEY_V1);
     } catch (e) {
-      alert("Impossible d'enregistrer dans le navigateur (espace plein ?).\nUtilisez « Enregistrer dans un fichier… » pour ne pas perdre votre travail.");
+      alert("Impossible d'enregistrer dans le navigateur (espace plein ?).\nUtilisez Fichier › Enregistrer une copie pour ne pas perdre votre travail.");
     }
   }
   // Appelé après chaque modification du document ouvert
@@ -367,8 +533,12 @@
     while (names.has(`${base} (${n})`)) n++;
     return `${base} (${n})`;
   }
+  const filled = page => page.labels.filter(c => c.text.trim()).length;
+  const label = (p, i) => pages[p].labels[i];
   const fmtDate = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const fmtTime = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const docFilled = d => d.pages.reduce((n, page) => n + filled(page), 0);
+  const plural = (n, one, many) => n > 1 ? many : one;
 
   function openDoc(id) {
     store.current = id;
@@ -376,10 +546,10 @@
     pages = doc.pages;
     sel = { p: 0, i: 0 };
     persist();
-    $('docName').value = doc.name;
     render();
     renderDocs();
-    $('pages').parentElement.scrollTop = 0;
+    $('canvas').scrollTop = 0;
+    closeBackstage();
   }
   function addDoc(d) {
     store.docs.push(d);
@@ -388,61 +558,64 @@
   function deleteDoc(id) {
     const d = store.docs.find(x => x.id === id);
     if (!confirm(`Supprimer définitivement « ${d.name} » de ce navigateur ?\n\n` +
-        `Pour en garder une copie, ouvrez-le et utilisez d'abord « Enregistrer dans un fichier… ».`)) return;
+        `Pour en garder une copie, ouvrez-le et utilisez d'abord Fichier › Enregistrer une copie.`)) return;
     store.docs = store.docs.filter(x => x.id !== id);
     if (!store.docs.length) store.docs.push(makeDoc('Sans titre'));
     if (id === store.current) {
       const next = [...store.docs].sort((a, b) => b.modified - a.modified)[0];
       openDoc(next.id);
+      openBackstage('ouvrir');
     } else {
       persist(); renderDocs();
     }
   }
+  function makeButton(text, onClick, className = '') {
+    const b = document.createElement('button');
+    b.textContent = text;
+    b.className = className;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  const DOC_ICON = '<svg class="doc-icon" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 15h6M9 18h4"/></svg>';
 
-  // Liste « Mes documents », nom et état d'enregistrement du document ouvert
+  // Liste « Mes documents », nom, titre et état d'enregistrement du document ouvert
   function renderDocs() {
     const list = $('docList');
     list.innerHTML = '';
     [...store.docs].sort((a, b) => b.modified - a.modified).forEach(d => {
       const li = document.createElement('li');
       li.className = d.id === doc.id ? 'current' : '';
+      li.innerHTML = DOC_ICON;
       const main = document.createElement('div');
       main.className = 'doc-main';
-      const title = document.createElement('div');
-      title.className = 'doc-title';
-      title.textContent = d.name;
-      title.title = d.name;
+      const name = document.createElement('div');
+      name.className = 'doc-name';
+      name.textContent = d.name;
+      name.title = d.name;
       const meta = document.createElement('div');
       meta.className = 'doc-meta';
       const n = docFilled(d);
-      meta.textContent = `${fmtDate(d.modified)} · ${d.pages.length} page${d.pages.length > 1 ? 's' : ''} · ${n} étiquette${n > 1 ? 's' : ''}`;
-      main.append(title, meta);
+      meta.textContent = `Modifié le ${fmtDate(d.modified)} · ${d.pages.length} ${plural(d.pages.length, 'page', 'pages')} · ${n} ${plural(n, 'étiquette remplie', 'étiquettes remplies')}`;
+      main.append(name, meta);
       li.appendChild(main);
       if (d.id === doc.id) {
         const tag = document.createElement('span');
         tag.className = 'doc-open-tag';
-        tag.textContent = 'ouvert';
+        tag.textContent = 'Ouvert';
         li.appendChild(tag);
       } else {
         li.appendChild(makeButton('Ouvrir', () => openDoc(d.id)));
       }
-      const del = makeButton('Supprimer', () => deleteDoc(d.id));
-      del.className = 'danger';
-      li.appendChild(del);
+      li.appendChild(makeButton('Supprimer', () => deleteDoc(d.id), 'danger'));
       list.appendChild(li);
     });
-    $('savedStatus').textContent = `✓ Enregistré automatiquement · ${fmtDate(doc.modified)}`;
-    if (document.activeElement !== $('docName')) $('docName').value = doc.name;
-    document.title = `${doc.name} — Étiquettes APLI v${APP_VERSION}`;
+    $('savedStatus').textContent = `✓ Enregistré à ${fmtTime(doc.modified)}`;
+    const nameIn = $('docName');
+    if (document.activeElement !== nameIn) nameIn.value = doc.name;
+    nameIn.style.width = Math.max(8, nameIn.value.length + 2) + 'ch';
+    document.title = `${doc.name} — Étiquettes`;
+    $('exportLabel').textContent = `Enregistrer « ${doc.name} » dans un fichier…`;
   }
-  function makeButton(text, onClick) {
-    const b = document.createElement('button');
-    b.textContent = text;
-    b.addEventListener('click', onClick);
-    return b;
-  }
-  const filled = page => page.labels.filter(c => c.text.trim()).length;
-  const label = (p, i) => pages[p].labels[i];
 
   // ---------- Planches ----------
   function render() {
@@ -507,7 +680,7 @@
     el.style.alignItems = VALIGNS[c.valign];
   }
 
-  // ---------- Sélection et panneau Style ----------
+  // ---------- Sélection et onglet Accueil ----------
   function select(p, i) {
     document.querySelectorAll('.label.selected').forEach(el => el.classList.remove('selected'));
     sel = { p, i };
@@ -518,7 +691,7 @@
   function refreshStylePanel() {
     const { p, i } = sel, c = label(p, i), cols = FORMATS[pages[p].format].cols;
     const row = Math.floor(i / cols) + 1, col = (i % cols) + 1;
-    $('target').textContent = `Page ${p + 1} · étiquette ${i + 1} (ligne ${row}, col. ${col})`;
+    $('target').textContent = `Étiquette ${i + 1} (ligne ${row}, col. ${col})`;
     fontSel.value = c.font;
     sizeIn.value = c.size;
     boldBtn.classList.toggle('on', c.bold);
@@ -535,6 +708,14 @@
   sizeIn.addEventListener('input', () => {
     const v = parseFloat(sizeIn.value);
     if (v >= 5 && v <= 72) setStyle('size', v);
+  });
+  $('sizeUp').addEventListener('click', () => {
+    const cur = label(sel.p, sel.i).size;
+    setStyle('size', SIZE_STEPS.find(s => s > cur) || 72);
+  });
+  $('sizeDown').addEventListener('click', () => {
+    const cur = label(sel.p, sel.i).size;
+    setStyle('size', [...SIZE_STEPS].reverse().find(s => s < cur) || 6);
   });
   boldBtn.addEventListener('click', () => setStyle('bold', !label(sel.p, sel.i).bold));
   document.querySelectorAll('#align button').forEach(b => b.addEventListener('click', () => setStyle('align', b.dataset.v)));
@@ -566,9 +747,8 @@
   function overflowByPage() {
     return cells.map(row => row.filter(c => c.el.classList.contains('overflow')).length);
   }
-  const plural = (n, one, many) => n > 1 ? many : one;
 
-  // Met à jour : liste des pages, titres des planches, panneau Pages et avertissement d'impression
+  // Met à jour : volet Navigation, titres des planches, onglet Mise en page, barre d'état, vue Imprimer
   function updateStatus() {
     const counts = overflowByPage();
     const total = counts.reduce((a, b) => a + b, 0);
@@ -580,9 +760,9 @@
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.className = p === sel.p ? 'current' : '';
-      b.innerHTML = `<span>Page ${p + 1}<span class="fmt">${f.short}</span></span>` +
-        `<span class="info">${filled(page)} / ${page.labels.length}` +
-        (counts[p] ? ` <span class="bad">⚠ ${counts[p]}</span>` : '') + `</span>`;
+      b.innerHTML = `<span class="pl-name">Page ${p + 1}</span>` +
+        `<span class="pl-info">${f.short} · ${filled(page)} / ${page.labels.length}` +
+        (counts[p] ? ` · <span class="bad">⚠ ${counts[p]}</span>` : '') + `</span>`;
       b.title = `${f.name} · ${filled(page)} étiquette(s) remplie(s)` + (counts[p] ? `, ${counts[p]} qui débord(ent)` : '');
       b.addEventListener('click', () => { select(p, sel.p === p ? sel.i : 0); scrollToPage(p); });
       li.appendChild(b);
@@ -591,7 +771,7 @@
 
     document.querySelectorAll('.page-title').forEach((t, p) => {
       t.className = 'page-title' + (p === sel.p ? ' current' : '');
-      t.textContent = `Page ${p + 1} / ${pages.length} · ${FORMATS[pages[p].format].name}`;
+      t.textContent = `Page ${p + 1} · ${FORMATS[pages[p].format].name}`;
       if (counts[p]) {
         const s = document.createElement('span');
         s.className = 'bad';
@@ -601,32 +781,56 @@
     });
 
     formatSel.value = pages[sel.p].format;
-    $('dupPage').textContent = `Dupliquer la page ${sel.p + 1}`;
-    $('delPage').textContent = `Supprimer la page ${sel.p + 1}`;
+    $('formatGroupLabel').textContent = `Format de la page ${sel.p + 1}`;
+    $('pagesGroupLabel').textContent = `Page ${sel.p + 1}`;
+    $('dupPage').title = `Dupliquer la page ${sel.p + 1}`;
+    $('delPage').title = `Supprimer la page ${sel.p + 1}`;
     $('delPage').disabled = pages.length === 1;
 
-    const w = $('warning');
+    $('statusPage').textContent = `Page ${sel.p + 1} sur ${pages.length}`;
+    $('statusFormat').textContent = FORMATS[pages[sel.p].format].name;
+    const sw = $('statusWarn'), w = $('warning');
     if (total) {
       const where = counts.map((c, p) => c ? p + 1 : 0).filter(Boolean);
+      sw.className = 'bad';
+      sw.textContent = `⚠ ${total} ${plural(total, 'étiquette déborde', 'étiquettes débordent')}`;
+      sw.disabled = false;
       w.className = 'bad';
       w.textContent = `⚠ ${total} ${plural(total, 'étiquette déborde', 'étiquettes débordent')}` +
         (pages.length > 1 ? ` (${plural(where.length, 'page', 'pages')} ${where.join(', ')})` : '') +
         ` : le texte sera coupé.`;
     } else {
+      sw.className = '';
+      sw.textContent = '✓ Aucun débordement';
+      sw.disabled = true;
       w.className = 'ok';
       w.textContent = `✓ Aucun texte ne déborde · ${pages.length} ${plural(pages.length, 'page', 'pages')} à imprimer`;
     }
   }
+  // Clic sur l'avertissement de la barre d'état : aller à la première étiquette qui déborde
+  $('statusWarn').addEventListener('click', () => {
+    for (let p = 0; p < cells.length; p++) {
+      const i = cells[p].findIndex(c => c.el.classList.contains('overflow'));
+      if (i >= 0) {
+        cells[p][i].el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        cells[p][i].text.focus();
+        select(p, i);
+        return;
+      }
+    }
+  });
 
-  // ---------- Pages ----------
+  // ---------- Pages (onglet Mise en page) ----------
   function scrollToPage(p) {
     pagesEl.children[p]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  $('addPage').addEventListener('click', () => {
+  function addPage() {
     pages.push(emptyPage(pages[sel.p].format));   // même format que la page sélectionnée
     sel = { p: pages.length - 1, i: 0 };
     render(); save(); scrollToPage(sel.p);
-  });
+  }
+  $('addPage').addEventListener('click', addPage);
+  $('addPageNav').addEventListener('click', addPage);
   $('dupPage').addEventListener('click', () => {
     const p = sel.p;
     pages.splice(p + 1, 0, { format: pages[p].format, labels: pages[p].labels.map(c => ({ ...c })) });
@@ -656,15 +860,36 @@
     render(); save();
   });
 
-  // ---------- Document : nom, nouveau ----------
+  // ---------- Onglets du ruban ----------
+  document.querySelectorAll('.tab[data-tab]').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x === t));
+    document.querySelectorAll('.ribbon-panel').forEach(x => x.classList.toggle('active', x.dataset.panel === t.dataset.tab));
+  }));
+
+  // ---------- Menu Fichier ----------
+  function openBackstage(view = 'ouvrir') {
+    $('backstage').classList.add('open');
+    document.querySelectorAll('.bs-nav [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    document.querySelectorAll('.bs-view').forEach(v => v.classList.toggle('active', v.dataset.view === view));
+  }
+  function closeBackstage() { $('backstage').classList.remove('open'); }
+  $('fileTab').addEventListener('click', () => openBackstage('ouvrir'));
+  $('bsBack').addEventListener('click', closeBackstage);
+  document.querySelectorAll('.bs-nav [data-view]').forEach(b => b.addEventListener('click', () => openBackstage(b.dataset.view)));
+
+  // Nom du document (barre de titre)
   $('docName').addEventListener('input', () => {
     doc.name = $('docName').value.trim() || 'Sans titre';
     save();
   });
-  $('docName').addEventListener('blur', () => { $('docName').value = doc.name; });
-  $('newDoc').addEventListener('click', () => addDoc(makeDoc(uniqueName('Nouveau document'))));
+  $('docName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  $('docName').addEventListener('blur', () => { $('docName').value = doc.name; renderDocs(); });
 
-  // ---------- Fichier sur l'ordinateur ----------
+  const newDocument = () => addDoc(makeDoc(uniqueName('Nouveau document')));
+  $('newDoc').addEventListener('click', newDocument);
+  $('qatNew').addEventListener('click', newDocument);
+
+  // Enregistrer une copie dans un fichier
   $('export').addEventListener('click', () => {
     const payload = { format: KEY_V1, version: 5, appVersion: APP_VERSION, name: doc.name, pages };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -677,6 +902,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
+  // Ouvrir un fichier : il devient un nouveau document, rien n'est remplacé
   const importFile = $('importFile');
   $('import').addEventListener('click', () => importFile.click());
   importFile.addEventListener('change', async () => {
@@ -691,19 +917,37 @@
       alert('Impossible de lire ce fichier : ' + e.message);
       return;
     }
-    // Le fichier devient un nouveau document : rien n'est remplacé
     const name = (json && typeof json.name === 'string' && json.name.trim()) || file.name.replace(/\.json$/i, '');
     addDoc(makeDoc(uniqueName(name), imported));
   });
 
   // ---------- Impression ----------
-  $('print').addEventListener('click', () => {
+  function doPrint() {
     const n = overflowByPage().reduce((a, b) => a + b, 0);
     if (n && !confirm(`${n} étiquette(s) débordent : le texte sera coupé à l'impression.\nImprimer quand même ?`)) return;
+    closeBackstage();
     window.print();
+  }
+  $('print').addEventListener('click', doPrint);
+  $('qatPrint').addEventListener('click', doPrint);
+
+  // ---------- Zoom ----------
+  function setZoom(v) {
+    v = Math.min(200, Math.max(50, v));
+    $('zoom').value = v;
+    $('zoomVal').textContent = v + ' %';
+    pagesEl.style.zoom = v / 100;
+  }
+  $('zoom').addEventListener('input', () => setZoom(Number($('zoom').value)));
+  $('zoomIn').addEventListener('click', () => setZoom(Number($('zoom').value) + 10));
+  $('zoomOut').addEventListener('click', () => setZoom(Number($('zoom').value) - 10));
+
+  // ---------- Raccourcis clavier ----------
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); doPrint(); }
+    else if (e.key === 'Escape' && $('backstage').classList.contains('open')) closeBackstage();
   });
 
-  $('docName').value = doc.name;
   render();
   renderDocs();
   persist();
