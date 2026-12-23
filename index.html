@@ -14,7 +14,7 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
-    margin: 0; display: flex; flex-direction: column; height: 100vh;
+    margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden;
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 13px; color: #222; background: var(--ribbon);
   }
   button, select, input { font: inherit; font-size: 13px; }
@@ -89,7 +89,7 @@
   .menu .note code { font-size: 11px; background: #f3f3f3; padding: 1px 3px; border-radius: 2px; }
 
   /* ---------- Ruban ---------- */
-  .ribbon { flex: none; display: flex; height: 84px; padding: 6px 4px 0; background: var(--ribbon); border-bottom: 1px solid var(--line); }
+  .ribbon { flex: none; display: flex; height: 84px; overflow-x: auto; overflow-y: hidden; padding: 6px 4px 0; background: var(--ribbon); border-bottom: 1px solid var(--line); }
   .group { display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid var(--line); }
   .group-body { flex: 1; display: flex; gap: 6px; align-items: flex-start; }
   .group-label { padding: 2px 0 5px; text-align: center; color: #666; font-size: 11px; white-space: nowrap; }
@@ -138,6 +138,10 @@
   }
   .label.selected { outline: 2px solid var(--blue); outline-offset: -2px; }
   .label.overflow { outline: 2px solid #dc2626; outline-offset: -2px; background: #fef2f2; }
+  /* « Copier le style » actif : pinceau sur les étiquettes */
+  .painting .label, .painting .text { cursor: copy; }
+  .painting .label:hover { background: #eef3fb; }
+  #target.painting { background: #fde68a; color: #7c2d12; font-weight: 600; padding: 1px 8px; border-radius: 3px; }
   .text {
     width: 100%; text-align: center; line-height: 1.2;
     white-space: pre-wrap; overflow-wrap: normal; outline: none;
@@ -160,6 +164,7 @@
     background: var(--brand); color: #fff; font-size: 12px;
   }
   .statusbar .grow { flex: 1; }
+  .statusbar > span { white-space: nowrap; }
   #statusWarn { background: none; border: 0; color: #fff; padding: 1px 6px; font-size: 12px; }
   #statusWarn.bad { background: #fde2e2; color: var(--red); font-weight: 600; }
   #statusWarn:disabled { opacity: .9; }
@@ -275,6 +280,9 @@
 
   <div class="group">
     <div class="group-body">
+      <button class="rb big" id="copyStyle" title="Copier le style de l'étiquette sélectionnée, puis cliquer sur une étiquette pour le lui appliquer. Double-clic : pour plusieurs étiquettes (Échap pour arrêter)">
+        <svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-7.5 7.5-6-6zM7 11l-3.5 3.5a2.5 2.5 0 0 0 0 3.5L6 20.5a2.5 2.5 0 0 0 3.5 0L13 17M9.5 13.5l-3 3"/></svg>Copier le style
+      </button>
       <button class="rb big" id="applyAll" title="Applique police, taille, gras et alignement de l'étiquette sélectionnée à toutes les étiquettes">
         <svg viewBox="0 0 24 24"><path d="M5 4h11v5H5zM16 6.5h3v5h-7v3M10.5 14.5h3v6h-3z"/></svg>Appliquer à toutes
       </button>
@@ -321,6 +329,9 @@
       <li>Cliquez sur une étiquette pour écrire ; <kbd>Entrée</kbd> = nouvelle ligne.</li>
       <li><kbd>Ctrl</kbd>+<kbd>B</kbd> = gras. Les boutons du ruban s'appliquent à l'étiquette sélectionnée ;
           « Appliquer à toutes » recopie son style partout.</li>
+      <li><b>Copier le style</b> : sélectionnez l'étiquette modèle, cliquez sur le pinceau, puis sur une autre étiquette.
+          Glissez pour en peindre plusieurs à la suite ; <b>double-clic</b> sur le pinceau pour qu'il reste actif
+          (<kbd>Échap</kbd> pour arrêter).</li>
       <li>Une étiquette encadrée de <b style="color:var(--red)">rouge</b> déborde : son texte serait coupé à l'impression.</li>
     </ul>
 
@@ -417,7 +428,7 @@
   document.documentElement.classList.remove('nojs');
 
   // Version de l'application (affichée dans la barre de titre)
-  const APP_VERSION = '3.2';
+  const APP_VERSION = '3.3';
 
   // Formats de planches A4, en mm. top / left = marge avant la première étiquette.
   const FORMATS = {
@@ -603,8 +614,10 @@
       sheet.appendChild(el);
 
       el.addEventListener('mousedown', e => {
+        if (painter && e.button === 0) { e.preventDefault(); painter.drag = true; paint(i); return; }
         if (e.target === el) { e.preventDefault(); text.focus(); }
       });
+      el.addEventListener('mouseenter', () => { if (painter && painter.drag) paint(i); });
       text.addEventListener('focus', () => select(i));
       text.addEventListener('keydown', e => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setStyle('bold', !label(i).bold); }
@@ -643,7 +656,10 @@
   }
   function refreshStylePanel() {
     const c = label(sel), cols = FORMATS[state.page.format].cols;
-    $('target').textContent = `Étiquette ${sel + 1} (ligne ${Math.floor(sel / cols) + 1}, col. ${(sel % cols) + 1})`;
+    $('target').textContent = painter
+      ? `Pinceau${painter.sticky ? ' (maintenu)' : ''} : cliquez une étiquette · Échap`
+      : `Étiquette ${sel + 1} (ligne ${Math.floor(sel / cols) + 1}, col. ${(sel % cols) + 1})`;
+    $('target').classList.toggle('painting', !!painter);
     fontSel.value = c.font;
     sizeIn.value = c.size;
     boldBtn.classList.toggle('on', c.bold);
@@ -671,6 +687,46 @@
   boldBtn.addEventListener('click', () => setStyle('bold', !label(sel).bold));
   document.querySelectorAll('#align button').forEach(b => b.addEventListener('click', () => setStyle('align', b.dataset.v)));
   document.querySelectorAll('#valign button').forEach(b => b.addEventListener('click', () => setStyle('valign', b.dataset.v)));
+
+  // ---------- Copier le style (pinceau, comme dans un traitement de texte) ----------
+  // Clic : le style de l'étiquette sélectionnée s'applique à la prochaine étiquette cliquée (ou glissée).
+  // Double-clic : le pinceau reste actif jusqu'à Échap ou un nouveau clic sur le bouton.
+  let painter = null;   // { style, sticky, drag }
+  function startPainter(sticky) {
+    const src = label(sel);
+    painter = { style: Object.fromEntries(STYLE_KEYS.map(k => [k, src[k]])), sticky, drag: false };
+    if (document.activeElement && document.activeElement.classList.contains('text')) document.activeElement.blur();
+    refreshPainter();
+  }
+  function stopPainter() {
+    painter = null;
+    refreshPainter();
+  }
+  function refreshPainter() {
+    document.body.classList.toggle('painting', !!painter);
+    $('copyStyle').classList.toggle('on', !!painter);
+    refreshStylePanel();
+  }
+  function paint(i) {
+    Object.assign(label(i), painter.style);
+    applyStyle(i); check(i);
+    select(i);
+    changed();
+  }
+  // Fin du clic ou du glissé : un pinceau simple s'arrête après usage
+  window.addEventListener('mouseup', () => {
+    if (!painter || !painter.drag) return;
+    painter.drag = false;
+    if (!painter.sticky) stopPainter();
+  });
+  let painterClick = null;
+  $('copyStyle').addEventListener('click', () => {
+    // Le double-clic arrive après un premier clic : on attend un instant pour les distinguer
+    if (painterClick) { clearTimeout(painterClick); painterClick = null; startPainter(true); return; }
+    if (painter) { stopPainter(); return; }
+    startPainter(false);
+    painterClick = setTimeout(() => { painterClick = null; }, 300);
+  });
 
   $('applyAll').addEventListener('click', () => {
     const src = label(sel);
@@ -1252,7 +1308,8 @@
     else if (mod && k === 'o') { e.preventDefault(); closeMenus(); openFile(); }
     else if (mod && k === 'p') { e.preventDefault(); doPrint(); }
     else if (e.key === 'Escape') {
-      if (openedMenu) closeMenus();
+      if (painter) stopPainter();
+      else if (openedMenu) closeMenus();
       else if (!$('help').hidden && !document.querySelector('dialog[open]')) toggleHelp(false);
     }
   });
