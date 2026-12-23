@@ -63,6 +63,25 @@
   .page-list .bad { color: var(--red); font-weight: 600; }
 
   #warning { margin: 0 0 10px; font-weight: 600; }
+
+  /* Documents */
+  .panel h3 { margin: 14px 0 6px; font-size: 12px; font-weight: 600; color: #444; }
+  .panel h3 .light { font-weight: normal; color: #888; }
+  #docName { flex: 1; min-width: 0; font-weight: 600; }
+  .saved { margin: 0 0 8px; color: #15803d; font-size: 12px; }
+  .doc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 240px; overflow-y: auto; }
+  .doc-list li {
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid #e2e2e6; border-radius: 6px; padding: 6px 8px;
+  }
+  .doc-list li.current { border-color: var(--blue); background: #eff4ff; }
+  .doc-main { flex: 1; min-width: 0; }
+  .doc-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-meta { font-size: 11px; color: #666; }
+  .doc-list button { font-size: 12px; padding: 2px 7px; }
+  .doc-open-tag { font-size: 11px; color: var(--blue); font-weight: 600; }
+  .help summary { margin-top: 12px; cursor: pointer; color: var(--blue); font-size: 12px; }
+  .help p { margin: 6px 0; font-size: 12px; color: #444; }
   #warning.ok { color: #15803d; }
   #warning.bad { color: var(--red); }
 
@@ -109,19 +128,38 @@
   <h1 class="app-title">Étiquettes <span class="app-version" id="appVersion"></span></h1>
   <p class="app-sub">Planches A4 APLI · un format au choix par page</p>
 
-  <!-- ===== Fichier ===== -->
+  <!-- ===== Documents ===== -->
   <section class="panel">
-    <h2>Fichier</h2>
+    <h2>Document</h2>
+    <div class="row">
+      <label class="lbl" for="docName">Nom</label>
+      <input id="docName" type="text" maxlength="80" placeholder="Sans titre">
+    </div>
+    <p class="saved" id="savedStatus"></p>
     <div class="btns">
-      <button id="export" title="Télécharger un fichier .json avec toutes les pages">Exporter…</button>
-      <button id="import" title="Ouvrir un fichier .json exporté auparavant">Importer…</button>
-      <button id="clear" class="danger">Tout effacer</button>
+      <button id="newDoc">+ Nouveau document</button>
+    </div>
+
+    <h3>Mes documents <span class="light">(enregistrés dans ce navigateur)</span></h3>
+    <ul class="doc-list" id="docList"></ul>
+
+    <h3>Fichier sur l'ordinateur</h3>
+    <div class="btns">
+      <button id="export" title="Télécharge un fichier .json (dans le dossier Téléchargements)">Enregistrer dans un fichier…</button>
+      <button id="import" title="Ouvre un fichier .json enregistré auparavant ; il s'ajoute à « Mes documents »">Ouvrir un fichier…</button>
     </div>
     <input id="importFile" type="file" accept=".json,application/json" hidden>
-    <p class="muted">
-      ✓ Enregistré automatiquement dans ce navigateur.<br>
-      « Exporter » garde une copie de toutes les pages dans un fichier, que « Importer » peut rouvrir (même sur un autre ordinateur).
-    </p>
+
+    <details class="help">
+      <summary>Où sont enregistrées mes étiquettes ?</summary>
+      <p>Tout est enregistré <b>automatiquement</b>, à chaque modification, <b>dans ce navigateur</b> sur cet ordinateur. Il n'y a pas de bouton « Enregistrer » à cliquer.</p>
+      <p>Attention, ces documents :</p>
+      <p>• ne sont visibles <b>que dans ce navigateur</b>, sur cet ordinateur (pas sur un autre ordinateur ni dans un autre navigateur) ;<br>
+         • sont <b>effacés si vous videz l'historique ou les données de navigation</b>, ou en navigation privée ;<br>
+         • sur Safari, peuvent être effacés si vous n'ouvrez pas cette page pendant quelques semaines.</p>
+      <p>Pour garder une <b>copie de sécurité</b> ou <b>envoyer un document</b> à quelqu'un : « Enregistrer dans un fichier… ». Le fichier arrive dans le dossier Téléchargements.
+         Pour le reprendre : « Ouvrir un fichier… » ; il s'ajoute à « Mes documents » sans rien remplacer.</p>
+    </details>
   </section>
 
   <!-- ===== Pages ===== -->
@@ -206,8 +244,7 @@
 
 <script>
   // Version de l'application (affichée dans le titre et la barre latérale)
-  const APP_VERSION = '1.2';
-  document.title = `Étiquettes APLI — v${APP_VERSION}`;
+  const APP_VERSION = '1.3';
   document.getElementById('appVersion').textContent = 'v' + APP_VERSION;
 
   // Formats de planches A4, en mm. top / left = marge avant la première étiquette.
@@ -218,8 +255,10 @@
   const DEFAULT_FORMAT = '52x29';
   const countOf = f => FORMATS[f].cols * FORMATS[f].rows;
 
-  const KEY_V1 = 'etiquettes-apli-52x29';      // ancienne version : une seule page
-  const KEY = 'etiquettes-apli-52x29-v2';      // { pages: [{ format, labels: [...] }, ...] }
+  // Stockage dans le navigateur : { current: id, docs: [{ id, name, created, modified, pages }] }
+  const STORE_KEY = 'etiquettes-documents';
+  const KEY_V1 = 'etiquettes-apli-52x29';      // anciennes versions (un seul document), repris au démarrage
+  const KEY = 'etiquettes-apli-52x29-v2';
   const DEFAULT = { text: '', font: 'Arial', size: 11, bold: false, align: 'center', valign: 'middle' };
   const STYLE_KEYS = ['font', 'size', 'bold', 'align', 'valign'];
   const ALIGNS = ['left', 'center', 'right'];
@@ -236,7 +275,9 @@
     formatSel.appendChild(o);
   }
 
-  let pages = load();
+  let store = loadStore();
+  let doc = store.docs.find(d => d.id === store.current);
+  let pages = doc.pages;
   let sel = { p: 0, i: 0 };
   let cells = [];   // cells[p][i] = { el, text }
 
@@ -270,18 +311,135 @@
     if (json && Array.isArray(json.labels)) return [cleanPage(json.labels)];
     throw new Error("ce n'est pas un fichier d'étiquettes.");
   }
-  function load() {
-    try {
-      const v2 = localStorage.getItem(KEY);
-      if (v2) return parsePages(JSON.parse(v2));
-      const v1 = localStorage.getItem(KEY_V1);
-      if (v1) return parsePages(JSON.parse(v1));
-    } catch (e) {}
-    return [emptyPage()];
+  // ---------- Documents (stockage du navigateur) ----------
+  // (fonction déclarée, car utilisée par loadStore() avant cette ligne)
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function makeDoc(name, docPages) {
+    const t = Date.now();
+    return { id: newId(), name, created: t, modified: t, pages: docPages || [emptyPage()] };
   }
+  function loadStore() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (s && Array.isArray(s.docs) && s.docs.length) {
+        const docs = s.docs.map(d => {
+          let docPages;
+          try { docPages = parsePages(d); } catch (e) { docPages = [emptyPage()]; }
+          return {
+            id: String(d.id || newId()), name: String(d.name || 'Sans titre'),
+            created: Number(d.created) || Date.now(), modified: Number(d.modified) || Date.now(), pages: docPages,
+          };
+        });
+        return { current: docs.some(d => d.id === s.current) ? s.current : docs[0].id, docs };
+      }
+    } catch (e) {}
+    // Première ouverture, ou données d'une version précédente : un seul document
+    let old = null;
+    try {
+      const v2 = localStorage.getItem(KEY), v1 = localStorage.getItem(KEY_V1);
+      if (v2) old = parsePages(JSON.parse(v2));
+      else if (v1) old = parsePages(JSON.parse(v1));
+    } catch (e) {}
+    const d = makeDoc(old ? 'Mes étiquettes' : 'Sans titre', old);
+    return { current: d.id, docs: [d] };
+  }
+  function persist() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(store));
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(KEY_V1);
+    } catch (e) {
+      alert("Impossible d'enregistrer dans le navigateur (espace plein ?).\nUtilisez « Enregistrer dans un fichier… » pour ne pas perdre votre travail.");
+    }
+  }
+  // Appelé après chaque modification du document ouvert
   function save() {
-    localStorage.setItem(KEY, JSON.stringify({ pages }));
-    localStorage.removeItem(KEY_V1);
+    doc.pages = pages;
+    doc.modified = Date.now();
+    persist();
+    renderDocs();
+  }
+  function uniqueName(base) {
+    base = base.trim() || 'Sans titre';
+    const names = new Set(store.docs.map(d => d.name));
+    if (!names.has(base)) return base;
+    let n = 2;
+    while (names.has(`${base} (${n})`)) n++;
+    return `${base} (${n})`;
+  }
+  const fmtDate = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const docFilled = d => d.pages.reduce((n, page) => n + filled(page), 0);
+
+  function openDoc(id) {
+    store.current = id;
+    doc = store.docs.find(d => d.id === id);
+    pages = doc.pages;
+    sel = { p: 0, i: 0 };
+    persist();
+    $('docName').value = doc.name;
+    render();
+    renderDocs();
+    $('pages').parentElement.scrollTop = 0;
+  }
+  function addDoc(d) {
+    store.docs.push(d);
+    openDoc(d.id);
+  }
+  function deleteDoc(id) {
+    const d = store.docs.find(x => x.id === id);
+    if (!confirm(`Supprimer définitivement « ${d.name} » de ce navigateur ?\n\n` +
+        `Pour en garder une copie, ouvrez-le et utilisez d'abord « Enregistrer dans un fichier… ».`)) return;
+    store.docs = store.docs.filter(x => x.id !== id);
+    if (!store.docs.length) store.docs.push(makeDoc('Sans titre'));
+    if (id === store.current) {
+      const next = [...store.docs].sort((a, b) => b.modified - a.modified)[0];
+      openDoc(next.id);
+    } else {
+      persist(); renderDocs();
+    }
+  }
+
+  // Liste « Mes documents », nom et état d'enregistrement du document ouvert
+  function renderDocs() {
+    const list = $('docList');
+    list.innerHTML = '';
+    [...store.docs].sort((a, b) => b.modified - a.modified).forEach(d => {
+      const li = document.createElement('li');
+      li.className = d.id === doc.id ? 'current' : '';
+      const main = document.createElement('div');
+      main.className = 'doc-main';
+      const title = document.createElement('div');
+      title.className = 'doc-title';
+      title.textContent = d.name;
+      title.title = d.name;
+      const meta = document.createElement('div');
+      meta.className = 'doc-meta';
+      const n = docFilled(d);
+      meta.textContent = `${fmtDate(d.modified)} · ${d.pages.length} page${d.pages.length > 1 ? 's' : ''} · ${n} étiquette${n > 1 ? 's' : ''}`;
+      main.append(title, meta);
+      li.appendChild(main);
+      if (d.id === doc.id) {
+        const tag = document.createElement('span');
+        tag.className = 'doc-open-tag';
+        tag.textContent = 'ouvert';
+        li.appendChild(tag);
+      } else {
+        li.appendChild(makeButton('Ouvrir', () => openDoc(d.id)));
+      }
+      const del = makeButton('Supprimer', () => deleteDoc(d.id));
+      del.className = 'danger';
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+    $('savedStatus').textContent = `✓ Enregistré automatiquement · ${fmtDate(doc.modified)}`;
+    if (document.activeElement !== $('docName')) $('docName').value = doc.name;
+    document.title = `${doc.name} — Étiquettes APLI v${APP_VERSION}`;
+  }
+  function makeButton(text, onClick) {
+    const b = document.createElement('button');
+    b.textContent = text;
+    b.addEventListener('click', onClick);
+    return b;
   }
   const filled = page => page.labels.filter(c => c.text.trim()).length;
   const label = (p, i) => pages[p].labels[i];
@@ -498,20 +656,21 @@
     render(); save();
   });
 
-  // ---------- Fichier ----------
-  $('clear').addEventListener('click', () => {
-    if (!confirm('Effacer toutes les pages et repartir d\'une page vide ?')) return;
-    pages = [emptyPage()];
-    sel = { p: 0, i: 0 };
-    render(); save();
+  // ---------- Document : nom, nouveau ----------
+  $('docName').addEventListener('input', () => {
+    doc.name = $('docName').value.trim() || 'Sans titre';
+    save();
   });
+  $('docName').addEventListener('blur', () => { $('docName').value = doc.name; });
+  $('newDoc').addEventListener('click', () => addDoc(makeDoc(uniqueName('Nouveau document'))));
 
+  // ---------- Fichier sur l'ordinateur ----------
   $('export').addEventListener('click', () => {
-    const payload = { format: KEY_V1, version: 4, appVersion: APP_VERSION, pages };
+    const payload = { format: KEY_V1, version: 5, appVersion: APP_VERSION, name: doc.name, pages };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `etiquettes-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = (doc.name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'etiquettes') + '.json';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -524,17 +683,17 @@
     const file = importFile.files[0];
     importFile.value = '';
     if (!file) return;
-    let imported;
+    let json, imported;
     try {
-      imported = parsePages(JSON.parse(await file.text()));
+      json = JSON.parse(await file.text());
+      imported = parsePages(json);
     } catch (e) {
       alert('Impossible de lire ce fichier : ' + e.message);
       return;
     }
-    if (pages.some(filled) && !confirm('Remplacer toutes les pages actuelles par celles du fichier ?')) return;
-    pages = imported;
-    sel = { p: 0, i: 0 };
-    render(); save();
+    // Le fichier devient un nouveau document : rien n'est remplacé
+    const name = (json && typeof json.name === 'string' && json.name.trim()) || file.name.replace(/\.json$/i, '');
+    addDoc(makeDoc(uniqueName(name), imported));
   });
 
   // ---------- Impression ----------
@@ -544,7 +703,10 @@
     window.print();
   });
 
+  $('docName').value = doc.name;
   render();
+  renderDocs();
+  persist();
   if (document.fonts) document.fonts.ready.then(checkAll);
 </script>
 </body>
